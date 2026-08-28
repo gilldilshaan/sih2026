@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 
 export interface AlertRailProps {
   alerts: Alert[];
+  onAcknowledge?: (alertId: string) => void;
 }
 
 const SEVERITY_ORDER: Record<string, number> = {
@@ -13,7 +14,7 @@ const SEVERITY_ORDER: Record<string, number> = {
   LOW: 3,
 };
 
-export function AlertRail({ alerts }: AlertRailProps) {
+export function AlertRail({ alerts, onAcknowledge }: AlertRailProps) {
   const sorted = [...alerts].sort(
     (a, b) => (SEVERITY_ORDER[a.severity] ?? 9) - (SEVERITY_ORDER[b.severity] ?? 9)
   );
@@ -38,7 +39,13 @@ export function AlertRail({ alerts }: AlertRailProps) {
             description="All monitored nodes are within normal levels."
           />
         ) : (
-          sorted.map((alert) => <AlertCard key={alert.id} alert={alert} />)
+          sorted.map((alert) => (
+            <AlertCard
+              key={alert.id}
+              alert={alert}
+              onAcknowledge={onAcknowledge ? () => onAcknowledge(alert.id) : undefined}
+            />
+          ))
         )}
       </div>
     </section>

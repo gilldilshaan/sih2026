@@ -46,7 +46,7 @@ const CHART_STYLE: maplibreglStyleSpecification = {
       id: "chart-tiles",
       type: "raster",
       source: "osm",
-      paint: { "raster-opacity": 0.96, "raster-fade-duration": 300 },
+      paint: { "raster-opacity": 1, "raster-fade-duration": 300 },
     },
   ],
 };
@@ -64,6 +64,7 @@ export default function HazardMap({ nodes }: { nodes: any[] }) {
       center: [77.4, 22.8],
       zoom: 3.6,
       attributionControl: { compact: true },
+      canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
@@ -110,6 +111,9 @@ export default function HazardMap({ nodes }: { nodes: any[] }) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || nodes.length === 0) return;
+
+    // The container may have resized while the loading placeholder was up.
+    map.resize();
 
     let cancelled = false;
     const markers: Marker[] = [];
@@ -173,8 +177,14 @@ export default function HazardMap({ nodes }: { nodes: any[] }) {
   }, [nodes]);
 
   return (
-    <section className="relative h-[420px] overflow-hidden rounded-2xl border border-border lg:h-full lg:min-h-[460px]">
-      <div ref={containerRef} className="aciv-canvas absolute inset-0 bg-[#0b1512]" />
+    <section className="relative h-[420px] overflow-hidden rounded-2xl border border-border lg:h-[500px]">
+      <div
+        ref={containerRef}
+        className="aciv-canvas absolute inset-0 bg-[#0b1512]"
+        /* Inline position beats MapLibre's static→relative override, which
+           collapses the container to 0px when CSS applies late. */
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
+      />
 
       {/* Aged-chart vignette */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_10%,transparent_60%,rgba(5,10,8,0.35))]" />

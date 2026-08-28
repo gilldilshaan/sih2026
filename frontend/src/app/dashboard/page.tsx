@@ -11,7 +11,7 @@ import { SimulationControls } from "@/components/dashboard/SimulationControls";
 import type { SensorReading, Prediction, Node, Alert, Severity, Hazard } from "@/types/api";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 
 // MapLibre touches WebGL/DOM at module scope — keep it out of SSR.
 const HazardMap = dynamic(() => import("@/components/dashboard/HazardMap"), {
@@ -21,7 +21,7 @@ const HazardMap = dynamic(() => import("@/components/dashboard/HazardMap"), {
   ),
 });
 
-export default function Dashboard() {
+function DashboardContent() {
   const searchParams = useSearchParams();
   const mockMode = searchParams.get("mock") === "true";
 
@@ -110,6 +110,16 @@ export default function Dashboard() {
   const onlineNodes = nodes.filter((n) => n.status === "online").length;
   const criticalCount = predictions.filter((p) => p.severity === "CRITICAL").length;
 
+  const handleAcknowledge = async (alertId: string) => {
+    try {
+      const { apiClient } = await import("@/lib/api");
+      await apiClient.alerts.acknowledge(alertId);
+      setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+    } catch (error) {
+      console.error("Failed to acknowledge alert:", error);
+    }
+  };
+
   return (
     <Container>
       <DashboardHeader
@@ -137,7 +147,7 @@ export default function Dashboard() {
             hasPrediction={predictions.length > 0}
             latestReadingTimestamp={latestReadingTimestamp}
           />
-          <AlertRail alerts={alerts} />
+          <AlertRail alerts={alerts} onAcknowledge={handleAcknowledge} />
         </div>
       </div>
 
@@ -179,5 +189,19 @@ export default function Dashboard() {
         </div>
       )}
     </Container>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-7xl px-4 py-10 text-sm text-muted">
+          Loading operations…
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }
