@@ -1,0 +1,8 @@
+frontend/build*.txt
+frontend/dev_log.txt
+frontend/ts_erro.txt
+frontend/typecheck*.txt
+frontend/.next/
+frontend/node_modules/
+frontend/.env
+frontend/.env.*
