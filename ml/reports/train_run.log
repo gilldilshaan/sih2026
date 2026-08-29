@@ -1,0 +1,26 @@
+[train] started 2026-08-28 22:47:43Z
+[train] basin file: rwl_tel_hr_cwc_003_2021_2025.csv
+[train] WL rows=421,469 stations=22 · rain rows=494,671 gauges=129 · matched name=22 distance=0 unmatched=0
+[train] train: 2021-01-01 00:00:00 → 2023-12-31 17:00:00 (471756 rows)
+[train] validation: 2024-01-01 00:00:00 → 2024-12-31 17:00:00 (180535 rows)
+[train] test: 2025-01-01 00:00:00 → 2025-12-31 14:00:00 (179020 rows)
+[train] stage thresholds (P98 train): 2.18…46.29 m — 7 eligible, 5 excluded
+[train] train labels: 1=11,522 0=78,133
+[train] validation labels: 1=9,356 0=28,132
+[train] test labels: 1=7,703 0=9,607
+[train] preprocessor: kept 34, dropped all-NaN ['discharge_lag_1h', 'discharge_lag_6h', 'discharge_delta_6h']
+[train] logistic_regression      PR-AUC=0.286 R=0.361 P=0.292 F1=0.323 (0.3s)
+[train] random_forest            PR-AUC=0.688 R=0.371 P=0.884 F1=0.522 (1.7s)
+[train] extra_trees              PR-AUC=0.620 R=0.322 P=0.738 F1=0.448 (1.0s)
+[train] hist_gradient_boosting   PR-AUC=0.671 R=0.383 P=0.778 F1=0.513 (7.0s)
+[train] gradient_boosting        PR-AUC=0.700 R=0.516 P=0.649 F1=0.575 (19.6s)
+[train] xgboost                  PR-AUC=0.688 R=0.382 P=0.832 F1=0.524 (1.0s)
+[train] lightgbm                 PR-AUC=0.692 R=0.368 P=0.847 F1=0.513 (2.0s)
+[train] tuning lightgbm (RandomizedSearchCV, 15 iter × TimeSeriesSplit(4))…
+[train] lightgbm (tuned) PR-AUC=0.695 R=0.368 P=0.865 F1=0.516 best_params={'subsample': 0.8, 'reg_lambda': 0.5, 'num_leaves': 63, 'n_estimators': 600, 'learning_rate': 0.15, 'colsample_bytree': 0.9}
+[train] tuning random_forest (RandomizedSearchCV, 15 iter × TimeSeriesSplit(4))…
+[train] random_forest (tuned) PR-AUC=0.672 R=0.331 P=0.922 F1=0.487 best_params={'n_estimators': 150, 'min_samples_leaf': 2, 'max_features': 0.4, 'max_depth': None}
+[train] selected gradient_boosting @ thr 0.047 (val F1 0.519, R 0.936)
+[train] importance source: permutation importance (validation subsample)
+[train] artifacts exported; ONNX: exported via skl2onnx
+[train] done in 248s

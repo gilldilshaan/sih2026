@@ -6,3 +6,16 @@ frontend/.next/
 frontend/node_modules/
 frontend/.env
 frontend/.env.*
+# ML pipeline
+ml/.venv/
+ml/data/
+ml/**/__pycache__/
+ml/.pytest_cache/
+ml/artifacts/training_dataset.parquet
+ml/artifacts/training_dataset_sample.csv
+backend/.venv/
+backend/uvicorn.log
+backend/artifacts/model.joblib
+backend/artifacts/model.onnx
+backend/artifacts/station_thresholds.csv
+backend/**/__pycache__/

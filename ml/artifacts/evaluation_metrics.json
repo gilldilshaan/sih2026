@@ -1,0 +1,94 @@
+{
+  "generated_at": "2026-08-28T22:53:44.105724+00:00",
+  "model_name": "gradient_boosting",
+  "model_version": "flood-stage-exceedance-v2.0",
+  "decision_threshold": 0.047080098731950626,
+  "split": {
+    "start": "2025-01-01 00:00:00",
+    "end": "2025-12-31 14:00:00",
+    "rows": "179020"
+  },
+  "test_metrics": {
+    "threshold": 0.047,
+    "accuracy": 0.6013864818024264,
+    "precision": 0.4962951284880971,
+    "recall": 0.9250661181310609,
+    "f1": 0.6460086189205828,
+    "roc_auc": 0.8011435941227433,
+    "pr_auc": 0.6288377138291221,
+    "fn": 510,
+    "fp": 6390,
+    "tp": 6296,
+    "tn": 4114,
+    "fnr": 0.07493388186893916,
+    "fpr": 0.6083396801218584,
+    "latency_ms_per_1k": 0.001
+  },
+  "per_class": "                      precision    recall  f1-score   support\n\n        no event (0)      0.890     0.392     0.544     10504\nhigh-stage event (1)      0.496     0.925     0.646      6806\n\n            accuracy                          0.601     17310\n           macro avg      0.693     0.658     0.595     17310\n        weighted avg      0.735     0.601     0.584     17310\n",
+  "per_station": [
+    {
+      "station": "Adityapur",
+      "rows": 1073,
+      "events": 0,
+      "note": "single-class \u2014 skipped"
+    },
+    {
+      "station": "Balimundali",
+      "rows": 4972,
+      "events": 3922,
+      "precision": 0.854,
+      "recall": 0.988,
+      "f1": 0.916
+    },
+    {
+      "station": "Fekoghat",
+      "rows": 1928,
+      "events": 163,
+      "precision": 0.095,
+      "recall": 0.767,
+      "f1": 0.17
+    },
+    {
+      "station": "Jamshedpur",
+      "rows": 1934,
+      "events": 983,
+      "precision": 0.754,
+      "recall": 0.567,
+      "f1": 0.647
+    },
+    {
+      "station": "Karkari Road Bridge",
+      "rows": 4,
+      "events": 0,
+      "note": "single-class \u2014 skipped"
+    },
+    {
+      "station": "Mathani Road Bridge",
+      "rows": 5458,
+      "events": 1672,
+      "precision": 0.31,
+      "recall": 1.0,
+      "f1": 0.473
+    },
+    {
+      "station": "Rajghat_1",
+      "rows": 1941,
+      "events": 66,
+      "precision": 0.143,
+      "recall": 1.0,
+      "f1": 0.25
+    }
+  ],
+  "detection_lead_time": {
+    "blocks": 475,
+    "detected": 467,
+    "median_lead_h": 24.0,
+    "max_lead_h": 24.0
+  },
+  "artifacts": {
+    "model.joblib": "C:\\Users\\gilld\\OneDrive\\Desktop\\SIH2026\\ml\\artifacts\\model.joblib",
+    "preprocessor.joblib": "C:\\Users\\gilld\\OneDrive\\Desktop\\SIH2026\\ml\\artifacts\\preprocessor.joblib",
+    "feature_names.json": "C:\\Users\\gilld\\OneDrive\\Desktop\\SIH2026\\ml\\artifacts\\feature_names.json",
+    "onnx": "C:\\Users\\gilld\\OneDrive\\Desktop\\SIH2026\\ml\\artifacts\\model.onnx"
+  }
+}

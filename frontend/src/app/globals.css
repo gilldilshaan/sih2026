@@ -175,10 +175,180 @@ body {
   }
 }
 
-/* MapLibre dark theming — invert OSM raster into a dark aged chart */
-.aciv-canvas canvas {
+/* Custom animations for system flow visualization */
+@keyframes pulse-slow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 2s ease-in-out infinite;
+}
+
+/* MapLibre — SentinelGrid operational map styles */
+
+/* DARK mode flips the light OSM raster into the SentinelGrid dark chart.
+   Satellite/terrain modes leave imagery untouched. */
+.map-mode-dark canvas {
   filter: invert(1) hue-rotate(185deg) saturate(0.55) brightness(0.92)
     contrast(0.95) sepia(0.28);
+}
+
+/* Node marker — SentinelGrid diamond with white ring for contrast on any imagery */
+.sg-marker {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+}
+
+.sg-marker-ring {
+  position: absolute;
+  inset: 1px;
+  transform: rotate(45deg);
+  background: var(--sg-color, #f5a524);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1.5px rgba(8, 11, 16, 0.65),
+    0 0 12px 1px var(--sg-glow, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.sg-marker-center {
+  position: absolute;
+  inset: 7px;
+  transform: rotate(-45deg);
+  background: #0b1512;
+  border-radius: 1.5px;
+}
+
+.sg-marker:hover .sg-marker-ring {
+  border-color: #ffffff;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.35),
+    0 0 16px 2px var(--sg-glow, transparent),
+    0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+/* Permanent node ID label — nodes stay identifiable without clicking */
+.sg-marker-label {
+  position: absolute;
+  left: 30px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2.5px 8px;
+  border-radius: 5px;
+  background: rgba(10, 13, 19, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--color-foreground);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sg-marker-sev {
+  font-weight: 700;
+}
+
+.sg-marker-ping {
+  position: absolute;
+  inset: -5px;
+  transform: rotate(45deg);
+  border-radius: 4px;
+  background: var(--sg-color, #f87171);
+  opacity: 0.4;
+  animation: sg-marker-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes sg-marker-ping {
+  75%,
+  100% {
+    transform: rotate(45deg) scale(2);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-marker-ping {
+    animation: none;
+    opacity: 0.18;
+  }
+}
+
+/* Alert marker — "!" badge floating above its node. The badge lives inside
+   the marker element because MapLibre controls the outer transform. */
+.sg-alert-marker {
+  position: relative;
+  width: 0;
+  height: 0;
+  cursor: pointer;
+}
+
+.sg-alert-badge {
+  position: absolute;
+  left: -8px;
+  top: -30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #0b1512;
+  border: 1.5px solid var(--sg-glow, #f87171);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--sg-glow, #f87171) 60%, transparent),
+    0 1px 4px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sg-alert-badge::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 1.5px;
+  height: 7px;
+  background: var(--sg-glow, #f87171);
+  opacity: 0.8;
+  transform: translateX(-50%);
+}
+
+/* Legend glyphs */
+.sg-legend-diamond {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  border-radius: 1.5px;
+  background: var(--color-primary);
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 6px rgba(245, 165, 36, 0.5);
+}
+
+.sg-legend-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  background: #0b1512;
+  border: 1px solid var(--color-crit);
+  color: var(--color-crit);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
 }
 
 .maplibregl-popup-content {
@@ -293,4 +463,100 @@ body {
 
 .map-popup-link:hover {
   text-decoration: underline;
+}
+
+.sg-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sg-popup-id {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sg-popup-live {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-ok);
+}
+
+.sg-popup-live.offline {
+  color: var(--color-faint);
+}
+
+.sg-popup-name {
+  font-size: 12px;
+  color: var(--color-muted);
+  margin-top: 2px;
+}
+
+.sg-popup-risk {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: rgba(22, 29, 42, 0.6);
+}
+
+.sg-popup-field-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-faint);
+}
+
+.sg-popup-score {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sg-popup-sev {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.sg-popup-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+}
+
+.sg-popup-field {
+  min-width: 72px;
+}
+
+.sg-popup-field .num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.sg-popup-unit {
+  font-size: 10px;
+  color: var(--color-muted);
+}
+
+.sg-popup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  margin-top: 10px;
+  color: var(--color-muted);
 }

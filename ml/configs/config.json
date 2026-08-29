@@ -1,0 +1,31 @@
+{
+  "data": {
+    "raw_dir": "data/raw/tinyml",
+    "firms_dirs": [
+      "data/raw/firms_sv",
+      "data/raw/firms_j1",
+      "data/raw/firms_j2"
+    ],
+    "basin_file": "rwl_tel_hr_cwc_003_2021_2025.csv",
+    "rainfall_files": [
+      "rainfall_tel_hr_cwc_jh_2021_2025.csv",
+      "rainfall_tel_hr_cwc_od_2021_2025.csv",
+      "rainfall_tel_hr_cwc_wb_2021_2025.csv"
+    ],
+    "rainfall_max_join_km": 30,
+    "rf25_files_note": "RF25_ind*_rfp25.nc gridded daily rainfall — audited, reserved for spatial extension"
+  },
+  "time": {
+    "format": "%d-%m-%Y %H:%M",
+    "train_end": "2023-12-31 23:59:59",
+    "val_end": "2024-12-31 23:59:59"
+  },
+  "label": {
+    "horizon_hours": 6,
+    "stage_quantile": 0.98
+  },
+  "models": {
+    "seed": 42,
+    "rf_estimators": 300
+  }
+}

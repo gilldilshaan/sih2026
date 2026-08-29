@@ -1,0 +1,6 @@
+station,rows,std,reason
+Baripada,22,1.0442492487459558,only 22 train rows (< 2000)
+Chandanpur,11858,0.12375102013587616,stage std 0.12 m < 0.3 m (possible gauge-datum mismatch)
+Jamsholaghat,8284,0.00010987021007223126,stage std 0.00 m < 0.3 m (possible gauge-datum mismatch)
+Jeypore,12232,0.12254511572101597,stage std 0.12 m < 0.3 m (possible gauge-datum mismatch)
+Muri,13116,0.21432922066728857,stage std 0.21 m < 0.3 m (possible gauge-datum mismatch)

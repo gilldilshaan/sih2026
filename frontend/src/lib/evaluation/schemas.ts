@@ -24,7 +24,12 @@ export interface EvaluationResult {
   reason: string;
   recommended_action: string;
   prediction_minutes: number | null;
+  /** Optional provider confidence, normalized to [0, 1] when present. */
+  confidence?: number | null;
 }
+
+/** Where an evaluation came from: the local/edge layer or the LLM backend. */
+export type EvaluationSource = "local" | "llm";
 
 export const ALLOWED_HAZARDS: Hazard[] = [
   "flood",
