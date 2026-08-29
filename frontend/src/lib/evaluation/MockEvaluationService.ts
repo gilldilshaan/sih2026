@@ -31,6 +31,11 @@ class MockEvaluationService {
     const soilMoisture = input.soil_moisture ?? 30;
     const rateOfRise = input.rate_of_rise ?? 0;
 
+    // Deterministic band positioning: the score is a pure function of the
+    // measurement (no randomness), so the same reading always scores the same.
+    const bandScore = (value: number, lo: number, hi: number, outLo: number, outHi: number) =>
+      outLo + Math.min(1, Math.max(0, (value - lo) / (hi - lo))) * (outHi - outLo);
+
     // Determine hazard and severity based on sensor thresholds
     let hazard: Hazard = "none";
     let severity: Severity = "LOW";
@@ -41,13 +46,13 @@ class MockEvaluationService {
     // Flood detection logic
     if (waterLevel !== null && waterLevel >= 80) {
       hazard = "flood";
-      riskScore = 0.9 + Math.random() * 0.1;
+      riskScore = bandScore(waterLevel, 80, 130, 0.88, 0.98);
       severity = "CRITICAL";
       reason = `Water level at ${waterLevel}cm indicates critical flood conditions. Immediate action required.`;
       recommendedAction = "Issue flood warning for downstream areas. Evacuate if instructed.";
     } else if (waterLevel !== null && waterLevel >= 60) {
       hazard = "flood";
-      riskScore = 0.5 + Math.random() * 0.3;
+      riskScore = bandScore(waterLevel, 60, 80, 0.52, 0.8);
       severity = "HIGH";
       reason = `Water level at ${waterLevel}cm with rising trend indicates developing flood risk.`;
       recommendedAction = "Monitor water level closely. Prepare flood warning if conditions worsen.";
@@ -56,13 +61,13 @@ class MockEvaluationService {
     // Fire/smoke detection logic (only if not already flooded)
     if (hazard !== "flood" && smokeLevel !== null && smokeLevel >= 500) {
       hazard = "fire";
-      riskScore = 0.7 + Math.random() * 0.3;
+      riskScore = bandScore(smokeLevel, 500, 3000, 0.72, 0.96);
       severity = "HIGH";
       reason = `Smoke level at ${smokeLevel}ppm with temperature ${temperature}°C indicates fire risk.`;
       recommendedAction = "Evacuate perimeter. Deploy fire suppression teams.";
     } else if (hazard !== "flood" && smokeLevel !== null && smokeLevel >= 100) {
       hazard = "fire";
-      riskScore = 0.3 + Math.random() * 0.4;
+      riskScore = bandScore(smokeLevel, 100, 500, 0.32, 0.68);
       severity = "MEDIUM";
       reason = `Smoke level at ${smokeLevel}ppm with temperature ${temperature}°C elevated.`;
       recommendedAction = "Investigate smoke source. Monitor temperature and humidity trends.";
@@ -71,13 +76,13 @@ class MockEvaluationService {
     // Air quality/pollution detection logic
     if (hazard !== "flood" && hazard !== "fire" && airQuality !== null && airQuality >= 200) {
       hazard = "pollution";
-      riskScore = 0.6 + Math.random() * 0.4;
+      riskScore = bandScore(airQuality, 200, 500, 0.62, 0.94);
       severity = "HIGH";
       reason = `Air quality at ${airQuality} AQI indicates very unhealthy conditions. Recommend indoor shelter.`;
       recommendedAction = "Advise sensitive groups to remain indoors. Improve ventilation if possible.";
     } else if (hazard !== "flood" && hazard !== "fire" && airQuality !== null && airQuality >= 150) {
       hazard = "air_quality";
-      riskScore = 0.4 + Math.random() * 0.3;
+      riskScore = bandScore(airQuality, 150, 200, 0.42, 0.66);
       severity = "MEDIUM";
       reason = `Air quality at ${airQuality} AQI (Unhealthy for sensitive groups).`;
       recommendedAction = "Limit outdoor activity for sensitive groups. Monitor AQI trends.";
@@ -87,7 +92,7 @@ class MockEvaluationService {
     if (hazard !== "flood" && hazard !== "fire" && hazard !== "pollution" && temperature !== null && temperature >= 45) {
       if (!reason.includes("temperature")) {
         hazard = "smoke";
-        riskScore = 0.5 + Math.random() * 0.3;
+        riskScore = bandScore(waterLevel, 60, 80, 0.52, 0.8);
         severity = "MEDIUM";
         reason = `Temperature at ${temperature}°C with elevated readings warrants investigation.`;
         recommendedAction = "Investigate heat source. Monitor for smoke development.";

@@ -30,6 +30,7 @@ export function DashboardHeader({
   alertsCount,
   criticalCount,
   mlStatus,
+  scenarioLabel,
 }: {
   isConnected: boolean;
   lastSync: Date | null;
@@ -39,6 +40,7 @@ export function DashboardHeader({
   alertsCount: number;
   criticalCount: number;
   mlStatus?: InferenceStatus | null;
+  scenarioLabel?: string | null;
 }) {
   const searchParams = useSearchParams();
   const mlChip =
@@ -61,7 +63,7 @@ export function DashboardHeader({
       <div className="hidden h-6 w-px bg-border sm:block" />
       <Metric label="Critical risks" value={criticalCount} tone="crit" />
       <div className="ml-auto flex flex-wrap items-center gap-2.5">
-        <SimulationBanner isActive={simulationBanner} />
+        <SimulationBanner isActive={simulationBanner || !!scenarioLabel} label={scenarioLabel} />
         <ConnectionStatus isConnected={isConnected} />
         {mlChip && (
           <span className={`chip ${mlChip.cls}`} title="ML inference service status">

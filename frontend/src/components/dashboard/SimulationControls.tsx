@@ -15,6 +15,15 @@ export interface SimulationControlProps {
   onReset: () => void;
 }
 
+/** Scenario ↔ risk-band color ramp: the NORMAL→CRITICAL progression is
+    visible in the buttons themselves. */
+const SCENARIO_TONE: Record<ScenarioKey, string> = {
+  normal: "#3ddc97",
+  watch: "#fbbf24",
+  high_risk: "#fb923c",
+  critical: "#f87171",
+};
+
 export function SimulationControls({
   activeScenario,
   onScenarioSelect,
@@ -26,10 +35,13 @@ export function SimulationControls({
         <div>
           <div className="flex items-center gap-2">
             <p className="label-mono">Simulation</p>
-            <SimulationBanner isActive={activeScenario !== null} />
+            <SimulationBanner
+              isActive={activeScenario !== null}
+              label={activeScenario ? SCENARIOS[activeScenario].label : null}
+            />
           </div>
           <p className="mt-0.5 text-sm font-medium">
-            Inject a realistic CWC gauge event into the feed
+            Replay a realistic CWC gauge event — scored live by the trained ML model
           </p>
         </div>
         <button
@@ -42,20 +54,24 @@ export function SimulationControls({
         </button>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {SCENARIO_ORDER.map((key) => {
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {SCENARIO_ORDER.map((key, i) => {
+          const def = SCENARIOS[key];
           const active = activeScenario === key;
+          const tone = SCENARIO_TONE[key];
           return (
             <button
               key={key}
               onClick={() => onScenarioSelect(key)}
-              className={`rounded-lg border px-3 py-1.5 text-sm transition-all duration-200 active:scale-[0.98] ${
+              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-all duration-300 active:scale-[0.98] ${
                 active
-                  ? "border-primary/50 bg-primary/10 font-medium text-primary"
+                  ? "font-medium"
                   : "border-border text-muted hover:border-[#2c3648] hover:bg-raised hover:text-foreground"
               }`}
+              style={active ? { borderColor: tone, color: tone, backgroundColor: `${tone}14` } : undefined}
             >
-              {SCENARIOS[key].label}
+              <span className="num text-[10px] opacity-70">0{i + 1}</span>
+              {def.label}
             </button>
           );
         })}
@@ -64,7 +80,7 @@ export function SimulationControls({
       <p className="mt-3 text-xs text-faint">
         {activeScenario
           ? SCENARIOS[activeScenario].headline
-          : "Select a scenario to replay a week of realistic gauge telemetry — every risk level is scored by the live ML model."}
+          : "Select a scenario to inject one week of realistic gauge telemetry — every risk level on screen comes from the live model."}
       </p>
     </section>
   );

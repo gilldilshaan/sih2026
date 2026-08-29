@@ -185,6 +185,40 @@ body {
   animation: pulse-slow 2s ease-in-out infinite;
 }
 
+/* CommandStrip — smooth band changes when scenarios switch */
+.severity-tint {
+  transition: background-color 600ms ease, color 600ms ease, border-color 600ms ease;
+}
+
+.sg-live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  animation: pulse-slow 2s ease-in-out infinite;
+  flex: none;
+}
+
+/* Pipeline flow connectors (desktop only) */
+@media (min-width: 1024px) {
+  .sg-flow-stage {
+    position: relative;
+  }
+  .sg-flow-stage + .sg-flow-stage::before {
+    content: "";
+    position: absolute;
+    left: -13px;
+    top: 9px;
+    width: 7px;
+    height: 7px;
+    border-top: 1.5px solid var(--color-line);
+    border-right: 1.5px solid var(--color-line);
+    transform: rotate(45deg);
+  }
+}
+
 /* MapLibre — SentinelGrid operational map styles */
 
 /* DARK mode flips the light OSM raster into the SentinelGrid dark chart.
@@ -254,6 +288,27 @@ body {
 
 .sg-marker-sev {
   font-weight: 700;
+}
+
+/* Primary gauge — the station the trained model is scoring right now */
+.sg-marker-primary::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  transform: rotate(45deg);
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 16px 3px var(--sg-glow, transparent);
+  animation: pulse-slow 2.6s ease-in-out infinite;
+}
+
+.sg-marker-primary-tag {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--color-primary);
+  color: #1a1205;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
 .sg-marker-ping {

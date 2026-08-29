@@ -12,6 +12,8 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Alert, Node, Prediction, SensorReading, Severity } from "@/types/api";
+import type { InferenceStatus } from "@/lib/api/inference";
+import { bandToSeverity } from "@/lib/ui/levels";
 import {
   buildMapStyle,
   circlePolygon,
@@ -75,6 +77,10 @@ interface HazardMapProps {
   predictions?: Prediction[];
   live?: boolean;
   simulation?: boolean;
+  /** Live trained-model response — drives the primary gauge's marker, radius and popup. */
+  ml?: InferenceStatus | null;
+  /** The node whose telemetry the ML service is scoring. */
+  mlNodeId?: string | null;
   onNodeClick?: (nodeId: string) => void;
 }
 
@@ -84,9 +90,11 @@ const EMPTY_FC = { type: "FeatureCollection" as const, features: [] as any[] };
 
 function severityOf(
   node: any,
-  prediction?: Prediction
+  prediction?: Prediction,
+  mlSeverity?: Severity | null
 ): { severity?: Severity; color: string } {
-  const severity = (prediction?.severity ?? node.predictedSeverity) as Severity | undefined;
+  // The live trained-model response wins over stale/local severities.
+  const severity = (mlSeverity ?? prediction?.severity ?? node.predictedSeverity) as Severity | undefined;
   const color = severity
     ? SEVERITY_COLOR[severity]
     : node.status === "offline"
@@ -102,6 +110,8 @@ export default function HazardMap({
   predictions = [],
   live = false,
   simulation = false,
+  ml = null,
+  mlNodeId = null,
   onNodeClick,
 }: HazardMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -124,6 +134,16 @@ export default function HazardMap({
   const readingsByNode = new Map(readings.map((r) => [r.node_id, r]));
   const predictionByNode = new Map(predictions.map((p) => [p.node_id, p]));
   const nodeByNode = new Map(nodes.map((n) => [n.node_id, n]));
+
+  // Live trained-model response for the scored node — this is what makes the
+  // map react to demo scenarios (marker, label, radius and popup all follow).
+  const mlOnline = ml?.state === "online";
+  const mlPrediction = mlOnline ? ml.prediction : null;
+  const mlSevByNode = new Map<string, Severity>();
+  if (mlPrediction && mlNodeId) {
+    const band = bandToSeverity(mlPrediction.risk_level);
+    if (band) mlSevByNode.set(mlNodeId, band);
+  }
 
   const criticalAlert = alerts.find((a) => a.severity === "CRITICAL");
 
@@ -265,7 +285,11 @@ export default function HazardMap({
   useEffect(() => {
     const features = nodes
       .map((node) => {
-        const { severity } = severityOf(node, predictionByNode.get(node.node_id));
+        const { severity } = severityOf(
+          node,
+          predictionByNode.get(node.node_id),
+          mlSevByNode.get(node.node_id)
+        );
         const radiusKm = severity ? RADIUS_KM[severity] : undefined;
         if (!severity || !radiusKm) return null;
         const circle = circlePolygon(node.longitude, node.latitude, radiusKm);
@@ -280,7 +304,7 @@ export default function HazardMap({
       (map.getSource("sg-radius") as GeoJSONSource).setData(fc as any);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, predictions]);
+  }, [nodes, predictions, ml, mlNodeId]);
 
   useEffect(() => {
     applyRadiusVisibility();
@@ -297,19 +321,24 @@ export default function HazardMap({
     const ordered = [...nodes].sort(
       (a, b) =>
         (SEVERITY_RANK[
-          (severityOf(a, predictionByNode.get(a.node_id)).severity ?? "") as string
+          (severityOf(a, predictionByNode.get(a.node_id), mlSevByNode.get(a.node_id)).severity ?? "") as string
         ] ?? -1) - (SEVERITY_RANK[
-          (severityOf(b, predictionByNode.get(b.node_id)).severity ?? "") as string
+          (severityOf(b, predictionByNode.get(b.node_id), mlSevByNode.get(b.node_id)).severity ?? "") as string
         ] ?? -1)
     );
 
     ordered.forEach((node) => {
-      const { severity, color } = severityOf(node, predictionByNode.get(node.node_id));
+      const { severity, color } = severityOf(
+        node,
+        predictionByNode.get(node.node_id),
+        mlSevByNode.get(node.node_id)
+      );
       const reading = readingsByNode.get(node.node_id);
       const prediction = predictionByNode.get(node.node_id);
+      const isPrimary = mlOnline && node.node_id === mlNodeId;
 
       const el = document.createElement("div");
-      el.className = "sg-marker";
+      el.className = `sg-marker${isPrimary ? " sg-marker-primary" : ""}`;
       el.style.setProperty("--sg-color", color);
       el.style.setProperty("--sg-glow", color);
       const pulse = severity === "CRITICAL";
@@ -320,7 +349,9 @@ export default function HazardMap({
       el.innerHTML = `
         ${pulse ? `<span class="sg-marker-ping"></span>` : ""}
         <span class="sg-marker-ring"><span class="sg-marker-center"></span></span>
-        <span class="sg-marker-label">${node.node_id}${sevTag}</span>`;
+        <span class="sg-marker-label">${node.node_id}${sevTag}${
+          isPrimary ? '<span class="sg-marker-primary-tag">ML</span>' : ""
+        }</span>`;
 
       const fields = (TYPE_FIELDS[node.node_type] ?? []).map(({ field, label, unit }) => {
         const raw = reading ? reading[field] : null;
@@ -338,6 +369,18 @@ export default function HazardMap({
           ? '<span class="sg-popup-live">● LIVE</span>'
           : `<span class="sg-popup-live offline">● ${String(node.status).toUpperCase()}</span>`;
 
+      // The scored gauge surfaces the REAL model response in its popup.
+      const shownScore =
+        isPrimary && mlPrediction ? mlPrediction.risk_score : prediction?.risk_score;
+      const shownSev = severity
+        ? `${isPrimary && mlPrediction ? "ML · " : ""}${SEVERITY_LABEL[severity].toUpperCase()}`
+        : "NO EVALUATION";
+      const mlRows =
+        isPrimary && mlPrediction
+          ? `<div class="sg-popup-row"><span>Model</span><span class="num">${mlPrediction.model_name} ${mlPrediction.model_version}</span></div>
+             <div class="sg-popup-row"><span>Horizon</span><span class="num">high stage · next ${mlPrediction.horizon_hours} h</span></div>`
+          : "";
+
       const popup = new Popup({ offset: 18, maxWidth: "300px" }).setHTML(`
         <div class="sg-popup">
           <div class="sg-popup-head">
@@ -349,13 +392,14 @@ export default function HazardMap({
             <div>
               <p class="sg-popup-field-label">Risk score</p>
               <p class="sg-popup-score num">${
-                prediction ? prediction.risk_score.toFixed(2) : '<span class="text-faint">—</span>'
+                shownScore !== undefined && shownScore !== null
+                  ? shownScore.toFixed(2)
+                  : '<span class="text-faint">—</span>'
               }</p>
             </div>
-            <span class="sg-popup-sev" style="color:${color}">${
-              severity ? SEVERITY_LABEL[severity].toUpperCase() : "NO EVALUATION"
-            }</span>
+            <span class="sg-popup-sev" style="color:${color}">${shownSev}</span>
           </div>
+          ${mlRows}
           <div class="sg-popup-grid">${fields.join("")}</div>
           <div class="sg-popup-row">
             <span>Last sync</span>
@@ -397,7 +441,7 @@ export default function HazardMap({
       nodeMarkersRef.current.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, readings, predictions]);
+  }, [nodes, readings, predictions, ml, mlNodeId]);
 
   // Alert markers — distinct "!" glyphs at the alerting node's location.
   useEffect(() => {
@@ -493,6 +537,11 @@ export default function HazardMap({
           <div className="flex items-center gap-2.5">
             <p className="label-mono">Response map</p>
             <span className={`chip ${statusChip.cls}`}>● {statusChip.text}</span>
+            {mlOnline && (
+              <span className="chip border-ok/40 text-ok" title="Trained model is scoring the primary gauge">
+                ● ML scoring
+              </span>
+            )}
           </div>
           <p className="mt-0.5 text-sm font-medium">Live environmental intelligence</p>
           <p className="num mt-1 text-xs text-muted">
@@ -591,6 +640,10 @@ export default function HazardMap({
         <span className="inline-flex items-center gap-1.5 text-xs text-muted">
           <span className="dot dot-ok" aria-hidden="true" />
           Normal
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+          <span className="dot dot-warn" aria-hidden="true" />
+          Watch
         </span>
         <span className="inline-flex items-center gap-1.5 text-xs text-muted">
           <span className="dot dot-high" aria-hidden="true" />

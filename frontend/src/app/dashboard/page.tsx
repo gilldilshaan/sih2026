@@ -2,6 +2,7 @@
 
 import { Container } from "@/components/ui/layout";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { CommandStrip } from "@/components/dashboard/CommandStrip";
 import { TelemetryCards } from "@/components/dashboard/TelemetryCards";
 import { RiskPanel } from "@/components/dashboard/RiskPanel";
 import { AlertRail } from "@/components/alerts/AlertRail";
@@ -201,13 +202,15 @@ function DashboardContent() {
     return times.length > 0 ? new Date(Math.max(...times)) : null;
   }, [effReadings]);
 
-  // Hybrid evaluation: the local/edge assessment always runs; an LLM-enhanced
+  // Hybrid evaluation: the local/edge assessment always runs on the deployed
+  // node network's own feed (its rule thresholds are tuned to that instrument
+  // scale); the trained model above assesses the CWC gauge. An LLM-enhanced
   // analysis is requested from the backend only on significant changes
   // (debounced inside the controller — never per raw reading).
   useEffect(() => {
-    if (effReadings.length === 0 || effNodes.length === 0) return;
-    const reading = effReadings.find((r) => r.node_id === effNodes[0]?.node_id) ?? effReadings[0];
-    const nodeHistory = effHistory.filter((h) => h.node_id === reading.node_id);
+    if (readings.length === 0 || nodes.length === 0) return;
+    const reading = readings.find((r) => r.node_id === nodes[0]?.node_id) ?? readings[0];
+    const nodeHistory = history.filter((h) => h.node_id === reading.node_id);
     const input = buildEvaluationInput(reading, nodeHistory);
     let cancelled = false;
     evaluationService.runEvaluation(input).then((run) => {
@@ -216,7 +219,7 @@ function DashboardContent() {
     return () => {
       cancelled = true;
     };
-  }, [effReadings, effNodes, effHistory]);
+  }, [readings, nodes, history]);
 
   // Real ML inference: score the featured station through the backend model
   // using its actual telemetry window (latest reading + hourly history).
@@ -286,6 +289,10 @@ function DashboardContent() {
 
   const onlineNodes = effNodes.filter((n) => n.status === "online").length;
   const criticalCount = predictions.filter((p) => p.severity === "CRITICAL").length;
+  const scenarioLabel = scenario ? SCENARIOS[scenario].label : null;
+  const stationLabel = scenario
+    ? `${DEMO_STATION.stationId} gauge · ${DEMO_STATION.river}`
+    : null;
 
   const handleAcknowledge = async (alertId: string) => {
     if (alertId.startsWith("scenario-")) {
@@ -312,7 +319,23 @@ function DashboardContent() {
         alertsCount={alerts.length}
         criticalCount={criticalCount}
         mlStatus={ml}
+        scenarioLabel={scenarioLabel}
       />
+
+      {/* System status + pipeline story (sensor → edge AI → prediction → warning → action) */}
+      <div className="mt-4">
+        <CommandStrip
+          ml={ml}
+          aiRun={aiRun}
+          onlineNodes={onlineNodes}
+          totalNodes={effNodes.length}
+          alertsCount={alerts.length}
+          criticalCount={criticalCount}
+          recommendedAction={aiRun?.result.recommended_action ?? recommendedAction}
+          scenarioLabel={scenarioLabel}
+          stationLabel={stationLabel}
+        />
+      </div>
 
       {/* Main operations area: map + risk/alerts */}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -324,6 +347,8 @@ function DashboardContent() {
             predictions={predictions}
             live={isConnected}
             simulation={isMockMode || scenario !== null}
+            ml={ml}
+            mlNodeId={floodNodeId || null}
           />
         </div>
         <div className="flex flex-col gap-4 lg:col-span-5 xl:col-span-4">
@@ -337,9 +362,20 @@ function DashboardContent() {
             latestReadingTimestamp={latestReadingTimestamp}
             aiRun={aiRun}
             ml={ml}
+            stationLabel={stationLabel}
+            localScope={scenarioLabel ? "Deployed node network" : null}
           />
           <AlertRail alerts={alerts} onAcknowledge={handleAcknowledge} />
         </div>
+      </div>
+
+      {/* Demo scenario controls — kept above the supporting detail panels */}
+      <div className="mt-4">
+        <SimulationControls
+          activeScenario={scenario}
+          onScenarioSelect={applyScenario}
+          onReset={handleReset}
+        />
       </div>
 
       {/* Telemetry strip */}
@@ -367,15 +403,6 @@ function DashboardContent() {
       {/* Node network */}
       <div className="mt-4">
         <NodeNetwork nodes={effNodes} />
-      </div>
-
-      {/* Demo scenario controls */}
-      <div className="mt-4">
-        <SimulationControls
-          activeScenario={scenario}
-          onScenarioSelect={applyScenario}
-          onReset={handleReset}
-        />
       </div>
     </Container>
   );
