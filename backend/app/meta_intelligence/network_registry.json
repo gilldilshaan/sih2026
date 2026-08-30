@@ -1,0 +1,24 @@
+{
+  "comment": "Jharkhand pilot network registry for the meta-intelligence layer. Mirrors frontend/src/lib/geo/network.ts (single UI source of truth). Relationships are labeled: hydrological_documented (CWC-supported) vs configured_demo_corridor (demo-only, never claimed as surveyed hydrology).",
+  "nodes": [
+    {"node_id": "JH-FLD-001", "name": "Subarnarekha Gauge — Jamshedpur", "kind": "flood", "lat": 22.815556, "lon": 86.216111, "zone": "Subarnarekha Basin", "district": "East Singhbhum", "status": "online", "battery": 91.2, "signal": -58.0, "engine": "AI_MODEL_ACTIVE"},
+    {"node_id": "JH-FLD-002", "name": "Kharkai Confluence Node", "kind": "flood", "lat": 22.8030, "lon": 86.2030, "zone": "Subarnarekha Basin", "district": "East Singhbhum", "status": "online", "battery": 88.4, "signal": -63.5, "engine": "AI_MODEL_ACTIVE"},
+    {"node_id": "JH-IND-001", "name": "Adityapur Industrial Estate", "kind": "industrial", "lat": 22.7907, "lon": 86.1736, "zone": "Jamshedpur Industrial Belt", "district": "East Singhbhum", "status": "online", "battery": 79.6, "signal": -67.2, "engine": "ANOMALY_DETECTION"},
+    {"node_id": "JH-AIR-001", "name": "Sakchi Urban Air Station", "kind": "air_quality", "lat": 22.7996, "lon": 86.1979, "zone": "Jamshedpur Industrial Belt", "district": "East Singhbhum", "status": "online", "battery": 84.1, "signal": -71.8, "engine": "THRESHOLD_ANALYSIS"},
+    {"node_id": "JH-FIRE-001", "name": "Dalma Forest Ridge", "kind": "fire", "lat": 22.8700, "lon": 86.1030, "zone": "Dalma Hills", "district": "East Singhbhum", "status": "online", "battery": 95.3, "signal": -81.4, "engine": "EDGE_RULE_ENGINE"},
+    {"node_id": "JH-LSL-001", "name": "Dalma Foothill Slope Array", "kind": "landslide", "lat": 22.8350, "lon": 86.0750, "zone": "Dalma Hills", "district": "East Singhbhum", "status": "online", "battery": 90.8, "signal": -77.9, "engine": "GEO_THRESHOLDS"}
+  ],
+  "relationships": [
+    {"source_node": "JH-FLD-002", "target_node": "JH-FLD-001", "relationship_type": "configured_demo_corridor", "distance_km": 1.7, "confidence": 0.6, "note": "Both nodes on the Subarnarekha/Kharkai confluence area; flow direction between the two demo nodes is not surveyed — labeled demo."},
+    {"source_node": "JH-FLD-001", "target_node": "JH-FLD-002", "relationship_type": "configured_demo_corridor", "distance_km": 1.7, "confidence": 0.6, "note": "inverse corridor (demo)"},
+    {"source_node": "JH-FLD-001", "target_node": "JH-IND-001", "relationship_type": "geographic_neighbor", "distance_km": 5.6, "confidence": 0.9},
+    {"source_node": "JH-FLD-001", "target_node": "JH-AIR-001", "relationship_type": "geographic_neighbor", "distance_km": 3.0, "confidence": 0.9},
+    {"source_node": "JH-FIRE-001", "target_node": "JH-LSL-001", "relationship_type": "same_zone", "distance_km": 4.4, "confidence": 0.95},
+    {"source_node": "JH-IND-001", "target_node": "JH-AIR-001", "relationship_type": "same_zone", "distance_km": 2.9, "confidence": 0.95}
+  ],
+  "zones": [
+    {"zone": "Subarnarekha Basin", "district": "East Singhbhum"},
+    {"zone": "Jamshedpur Industrial Belt", "district": "East Singhbhum"},
+    {"zone": "Dalma Hills", "district": "East Singhbhum"}
+  ]
+}

@@ -1,6 +1,14 @@
 export type NodeStatus = "online" | "offline" | "degraded" | "unknown";
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
-export type Hazard = "flood" | "fire" | "air_quality" | "smoke" | "pollution" | "none";
+export type Hazard =
+  | "flood"
+  | "fire"
+  | "air_quality"
+  | "smoke"
+  | "pollution"
+  | "industrial"
+  | "landslide"
+  | "none";
 export type EventType = "telemetry" | "prediction" | "alert" | "node_status" | "system_status";
 
 export interface Node {

@@ -9,6 +9,8 @@ import { AlertRail } from "@/components/alerts/AlertRail";
 import { NodeNetwork } from "@/components/dashboard/NodeNetwork";
 import { TrendCharts } from "@/components/dashboard/TrendCharts";
 import { SimulationControls } from "@/components/dashboard/SimulationControls";
+import { Breadcrumb, buildPilotTrail } from "@/components/dashboard/Breadcrumb";
+import { MetaIntelligencePanel } from "@/components/dashboard/MetaIntelligencePanel";
 import {
   evaluationService,
   buildEvaluationInput,
@@ -67,6 +69,8 @@ function DashboardContent() {
 
   // Active demo scenario + its synthetic-but-realistic telemetry week
   const [scenario, setScenario] = useState<ScenarioKey | null>(null);
+  // Geographic drilldown focus (breadcrumb -> map easing)
+  const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number; key: number } | null>(null);
   const [scenarioSeries, setScenarioSeries] = useState<ReturnType<typeof buildScenarioSeries> | null>(null);
 
   const fetchData = useCallback(async () => {
@@ -132,6 +136,11 @@ function DashboardContent() {
   }, [nodes, readings, scenarioParam, scenario]);
 
   const floodNodeId = nodes[0]?.node_id ?? "";
+  const breadcrumbTrail = useMemo(
+    () => buildPilotTrail(floodNodeId || "JH-FLD-001"),
+    [floodNodeId]
+  );
+  const [breadcrumbIndex, setBreadcrumbIndex] = useState(3); // Jamshedpur
 
   const applyScenario = useCallback((key: ScenarioKey) => {
     setScenario(key);
@@ -288,7 +297,7 @@ function DashboardContent() {
   }, [scenario, ml, effNodes]);
 
   const onlineNodes = effNodes.filter((n) => n.status === "online").length;
-  const criticalCount = predictions.filter((p) => p.severity === "CRITICAL").length;
+  const criticalCount = alerts.filter((a) => a.severity === "CRITICAL").length;
   const scenarioLabel = scenario ? SCENARIOS[scenario].label : null;
   const stationLabel = scenario
     ? `${DEMO_STATION.stationId} gauge · ${DEMO_STATION.river}`
@@ -337,6 +346,21 @@ function DashboardContent() {
         />
       </div>
 
+      {/* Pilot drilldown: India / Jharkhand / East Singhbhum / Jamshedpur / node */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-panel px-4 py-2.5">
+        <Breadcrumb
+          trail={breadcrumbTrail}
+          activeIndex={breadcrumbIndex}
+          onSelect={(i) => {
+            setBreadcrumbIndex(i);
+            setFocus({ ...breadcrumbTrail[i].focus, key: Date.now() });
+          }}
+        />
+        <span className="text-[10px] uppercase tracking-[0.14em] text-faint">
+          Pilot deployment · East Singhbhum district
+        </span>
+      </div>
+
       {/* Main operations area: map + risk/alerts */}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-7 xl:col-span-8">
@@ -349,6 +373,7 @@ function DashboardContent() {
             simulation={isMockMode || scenario !== null}
             ml={ml}
             mlNodeId={floodNodeId || null}
+            focus={focus}
           />
         </div>
         <div className="flex flex-col gap-4 lg:col-span-5 xl:col-span-4">
@@ -367,6 +392,16 @@ function DashboardContent() {
           />
           <AlertRail alerts={alerts} onAcknowledge={handleAcknowledge} />
         </div>
+      </div>
+
+      {/* Meta-intelligence layer: trust / mesh / blind spots / action priorities */}
+      <div className="mt-4">
+        <MetaIntelligencePanel
+          history={history}
+          ml={ml}
+          severity={severity}
+          floodNodeId={floodNodeId || "JH-FLD-001"}
+        />
       </div>
 
       {/* Demo scenario controls — kept above the supporting detail panels */}

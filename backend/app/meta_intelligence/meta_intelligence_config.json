@@ -1,0 +1,74 @@
+{
+  "sensor_trust": {
+    "weights": {
+      "sensor_health": 0.25,
+      "temporal_consistency": 0.25,
+      "network_consensus": 0.20,
+      "data_freshness": 0.15,
+      "anomaly_normalcy": 0.15
+    },
+    "freshness_minutes": {
+      "default": {"fresh": 20, "stale": 90},
+      "flood": {"fresh": 20, "stale": 90},
+      "fire": {"fresh": 30, "stale": 120},
+      "air_quality": {"fresh": 30, "stale": 120},
+      "industrial": {"fresh": 20, "stale": 90},
+      "landslide": {"fresh": 30, "stale": 120}
+    },
+    "rate_limits_per_15min": {
+      "flood": 1.0,
+      "default": null
+    },
+    "z_alarm": 3.0,
+    "z_full_trust": 1.5,
+    "consensus_radius_km": 25,
+    "consensus_neutral_no_neighbors": 70,
+    "consensus_floor": 40,
+    "bands": {"high": 90, "good": 70, "degraded": 40}
+  },
+  "adaptive_mesh": {
+    "weights": {
+      "severity": 1.0,
+      "confidence": 1.0,
+      "relationship": 1.0,
+      "proximity": 1.0,
+      "trust": 0.8
+    },
+    "relationship_weights": {
+      "hydrological_documented": 1.0,
+      "configured_demo_corridor": 0.9,
+      "same_zone": 0.75,
+      "same_hazard_type": 0.7,
+      "geographic_neighbor": 0.6
+    },
+    "proximity_scale_km": 15,
+    "severity_norm": {"LOW": 0.25, "MEDIUM": 0.5, "HIGH": 0.75, "CRITICAL": 1.0},
+    "level_thresholds": {"heightened_watch": 0.30, "priority_watch": 0.55, "critical_response": 0.78},
+    "default_source_trust": 0.8
+  },
+  "blind_spots": {
+    "weights": {"fire": 0.6, "flood_proximity": 0.4},
+    "coverage_scale_km": 20,
+    "flood_proximity_scale_km": 15,
+    "top_candidates": 12,
+    "freshness_penalty_if_stale": 0.9
+  },
+  "consequence_priority": {
+    "hazard_weight": 0.6,
+    "consequence_weight": 0.4,
+    "severity_norm": {"LOW": 0.25, "MEDIUM": 0.5, "HIGH": 0.75, "CRITICAL": 1.0},
+    "consequence_weights": {"population_exposure": 0.5, "critical_infrastructure": 0.3, "vulnerability": 0.2},
+    "zone_exposure_demo": {
+      "comment": "OPERATOR-CONFIGURED DEMO VALUES (0-1). Replace with WorldPop/Census population + public infrastructure POI layers for production.",
+      "Subarnarekha Basin": {"population_exposure": 0.75, "critical_infrastructure": 0.6, "vulnerability": 0.55},
+      "Jamshedpur Industrial Belt": {"population_exposure": 0.85, "critical_infrastructure": 0.7, "vulnerability": 0.5},
+      "Dalma Hills": {"population_exposure": 0.25, "critical_infrastructure": 0.1, "vulnerability": 0.65},
+      "Ranchi": {"population_exposure": 0.8, "critical_infrastructure": 0.75, "vulnerability": 0.5},
+      "Dhanbad": {"population_exposure": 0.7, "critical_infrastructure": 0.55, "vulnerability": 0.6},
+      "Bokaro": {"population_exposure": 0.6, "critical_infrastructure": 0.5, "vulnerability": 0.5},
+      "Saraikela-Kharsawan": {"population_exposure": 0.4, "critical_infrastructure": 0.2, "vulnerability": 0.55},
+      "Ghatsila (East Singhbhum)": {"population_exposure": 0.45, "critical_infrastructure": 0.25, "vulnerability": 0.6}
+    },
+    "priority_bands": {"critical": 75, "high": 55, "elevated": 35}
+  }
+}

@@ -43,29 +43,61 @@ class MockEvaluationService {
     let reason = "System operating within normal parameters";
     let recommendedAction = "Continue normal monitoring";
 
-    // Flood detection logic
-    if (waterLevel !== null && waterLevel >= 80) {
+    // Flood detection logic — stage in METRES above gauge zero, calibrated to
+    // the pilot gauge (Jamshedpur CWC, datum 111.0 m, trained θ = 5.54 m).
+    // The authoritative flood verdict always comes from the trained model;
+    // these rules only power the offline local fallback.
+    if (waterLevel !== null && waterLevel >= 5.54) {
       hazard = "flood";
-      riskScore = bandScore(waterLevel, 80, 130, 0.88, 0.98);
+      riskScore = bandScore(waterLevel, 5.54, 8.0, 0.75, 0.97);
       severity = "CRITICAL";
-      reason = `Water level at ${waterLevel}cm indicates critical flood conditions. Immediate action required.`;
+      reason = `Stage at ${waterLevel.toFixed(2)} m above gauge zero is above the trained flood threshold (5.54 m). Immediate action required.`;
       recommendedAction = "Issue flood warning for downstream areas. Evacuate if instructed.";
-    } else if (waterLevel !== null && waterLevel >= 60) {
+    } else if (waterLevel !== null && waterLevel >= 5.2) {
       hazard = "flood";
-      riskScore = bandScore(waterLevel, 60, 80, 0.52, 0.8);
+      riskScore = bandScore(waterLevel, 5.2, 5.54, 0.55, 0.74);
       severity = "HIGH";
-      reason = `Water level at ${waterLevel}cm with rising trend indicates developing flood risk.`;
+      reason = `Stage at ${waterLevel.toFixed(2)} m and rising indicates developing flood risk.`;
       recommendedAction = "Monitor water level closely. Prepare flood warning if conditions worsen.";
+    } else if (waterLevel !== null && waterLevel >= 4.9) {
+      hazard = "flood";
+      riskScore = bandScore(waterLevel, 4.9, 5.2, 0.3, 0.54);
+      severity = "MEDIUM";
+      reason = `Stage at ${waterLevel.toFixed(2)} m is elevated above the seasonal base flow.`;
+      recommendedAction = "Maintain river watch; brief downstream panchayats if the rise continues.";
     }
 
-    // Fire/smoke detection logic (only if not already flooded)
-    if (hazard !== "flood" && smokeLevel !== null && smokeLevel >= 500) {
+    // Industrial gas/smoke anomaly (checked before generic fire rules)
+    if (
+      hazard !== "flood" && smokeLevel !== null && smokeLevel >= 600
+    ) {
+      hazard = "industrial";
+      riskScore = bandScore(smokeLevel, 600, 1200, 0.78, 0.95);
+      severity = "CRITICAL";
+      reason = `ANOMALY DETECTION — gas/smoke index ${smokeLevel} ppm far above the site baseline. Immediate industrial safety response required.`;
+      recommendedAction = "Isolate the source, evacuate the affected estate zone, notify the safety office.";
+    } else if (hazard !== "flood" && smokeLevel !== null && smokeLevel >= 350) {
+      hazard = "industrial";
+      riskScore = bandScore(smokeLevel, 350, 600, 0.55, 0.76);
+      severity = "HIGH";
+      reason = `ANOMALY DETECTION — gas/smoke index ${smokeLevel} ppm well above the site baseline.`;
+      recommendedAction = "Dispatch estate safety officer to verify stacks and scrubbers.";
+    } else if (hazard !== "flood" && smokeLevel !== null && smokeLevel >= 250) {
+      hazard = "industrial";
+      riskScore = bandScore(smokeLevel, 250, 350, 0.35, 0.54);
+      severity = "MEDIUM";
+      reason = `ANOMALY DETECTION — gas/smoke index ${smokeLevel} ppm drifting above the 7-day baseline; within limits.`;
+      recommendedAction = "Notify the estate safety office to verify stack scrubbers.";
+    }
+
+    // Fire/smoke detection logic (only if not already flooded/industrial)
+    if (hazard !== "flood" && hazard !== "industrial" && smokeLevel !== null && smokeLevel >= 500) {
       hazard = "fire";
       riskScore = bandScore(smokeLevel, 500, 3000, 0.72, 0.96);
       severity = "HIGH";
       reason = `Smoke level at ${smokeLevel}ppm with temperature ${temperature}°C indicates fire risk.`;
       recommendedAction = "Evacuate perimeter. Deploy fire suppression teams.";
-    } else if (hazard !== "flood" && smokeLevel !== null && smokeLevel >= 100) {
+    } else if (hazard !== "flood" && hazard !== "industrial" && smokeLevel !== null && smokeLevel >= 100) {
       hazard = "fire";
       riskScore = bandScore(smokeLevel, 100, 500, 0.32, 0.68);
       severity = "MEDIUM";
@@ -73,14 +105,29 @@ class MockEvaluationService {
       recommendedAction = "Investigate smoke source. Monitor temperature and humidity trends.";
     }
 
+    // Landslide geo-threshold logic (soil saturation + triggering rain)
+    if (hazard === "none" && soilMoisture >= 48 && (input.rainfall ?? 0) >= 10) {
+      hazard = "landslide";
+      riskScore = bandScore(soilMoisture, 48, 60, 0.75, 0.95);
+      severity = "CRITICAL";
+      reason = `GEO THRESHOLDS — soil moisture ${soilMoisture}% saturated with ${input.rainfall} mm/h triggering rain on the slope.`;
+      recommendedAction = "Prevent slope access; alert the hill settlements below the array.";
+    } else if (hazard === "none" && soilMoisture >= 44 && (input.rainfall ?? 0) >= 5) {
+      hazard = "landslide";
+      riskScore = bandScore(soilMoisture, 44, 48, 0.5, 0.72);
+      severity = "HIGH";
+      reason = `GEO THRESHOLDS — soil moisture ${soilMoisture}% with sustained rainfall; slope approaching saturation.`;
+      recommendedAction = "Increase slope telemetry sampling; brief the local gram panchayat.";
+    }
+
     // Air quality/pollution detection logic
-    if (hazard !== "flood" && hazard !== "fire" && airQuality !== null && airQuality >= 200) {
+    if (hazard !== "flood" && hazard !== "fire" && hazard !== "industrial" && hazard !== "landslide" && airQuality !== null && airQuality >= 200) {
       hazard = "pollution";
       riskScore = bandScore(airQuality, 200, 500, 0.62, 0.94);
       severity = "HIGH";
       reason = `Air quality at ${airQuality} AQI indicates very unhealthy conditions. Recommend indoor shelter.`;
       recommendedAction = "Advise sensitive groups to remain indoors. Improve ventilation if possible.";
-    } else if (hazard !== "flood" && hazard !== "fire" && airQuality !== null && airQuality >= 150) {
+    } else if (hazard !== "flood" && hazard !== "fire" && hazard !== "industrial" && hazard !== "landslide" && airQuality !== null && airQuality >= 150) {
       hazard = "air_quality";
       riskScore = bandScore(airQuality, 150, 200, 0.42, 0.66);
       severity = "MEDIUM";
@@ -116,7 +163,7 @@ class MockEvaluationService {
     }
 
     // Ensure hazard is valid
-    const validHazards: Hazard[] = ["flood", "fire", "air_quality", "smoke", "pollution", "none"];
+    const validHazards: Hazard[] = ["flood", "fire", "air_quality", "smoke", "pollution", "industrial", "landslide", "none"];
     if (!validHazards.includes(hazard)) {
       hazard = "none";
     }

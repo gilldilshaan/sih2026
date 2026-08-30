@@ -1,4 +1,12 @@
-export type Hazard = "flood" | "fire" | "air_quality" | "smoke" | "pollution" | "none";
+export type Hazard =
+  | "flood"
+  | "fire"
+  | "air_quality"
+  | "smoke"
+  | "pollution"
+  | "industrial"
+  | "landslide"
+  | "none";
 export type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export interface EvaluationInput {
