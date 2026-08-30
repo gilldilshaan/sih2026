@@ -58,6 +58,22 @@ Next.js control-room dashboard.
 
 ---
 
+## Deployment hierarchy (Jharkhand pilot)
+
+```
+INDIA (national architecture preview — /national)
+  └── JHARKHAND · ACTIVE PILOT (/dashboard command center)
+        └── EAST SINGHBHUM district
+              ├── Subarnarekha Basin zone ... JH-FLD-001 (real ML), JH-FLD-002
+              ├── Jamshedpur Industrial Belt ... JH-IND-001, JH-AIR-001
+              └── Dalma Hills zone ... JH-FIRE-001, JH-LSL-001
+```
+Adding a state/district = a registry entry in
+`frontend/src/lib/geo/network.ts` plus node onboarding; the inference API,
+risk bands and alert flow are state-agnostic. ESP32 nodes ingest through
+`POST /v1/ingest/telemetry` (hazard router: flood → trained model; other
+hazards → rule engines). Contracts: CONTRACTS.md.
+
 ## Component reference
 
 ### 1. Sensor layer — `ml/data/` (CWC exports), `frontend/src/lib/api/mock.ts`

@@ -18,7 +18,7 @@ const STATUS_DOTS: Record<string, string> = {
 /** Which telemetry channels matter most for each station type. */
 const TYPE_FIELDS: Record<string, { field: keyof SensorReading; label: string; unit: string }[]> = {
   flood: [
-    { field: "water_level", label: "Water level", unit: "cm" },
+    { field: "water_level", label: "Stage (gauge zero)", unit: "m" },
     { field: "rainfall", label: "Rainfall", unit: "mm/h" },
   ],
   fire: [
@@ -28,6 +28,14 @@ const TYPE_FIELDS: Record<string, { field: keyof SensorReading; label: string; u
   air_quality: [
     { field: "air_quality", label: "Air quality", unit: "AQI" },
     { field: "humidity", label: "Humidity", unit: "%" },
+  ],
+  industrial: [
+    { field: "smoke_level", label: "Gas / smoke index", unit: "ppm" },
+    { field: "temperature", label: "Temperature", unit: "°C" },
+  ],
+  landslide: [
+    { field: "soil_moisture", label: "Soil moisture", unit: "%" },
+    { field: "rainfall", label: "Rainfall", unit: "mm/h" },
   ],
 };
 

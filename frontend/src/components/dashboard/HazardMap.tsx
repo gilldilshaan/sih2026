@@ -21,6 +21,13 @@ import {
   TERRAIN_DEM_TILES,
   type MapMode,
 } from "./mapConfig";
+import {
+  ENGINE_LABEL,
+  JHARKHAND_OUTLINE,
+  RIVERS,
+  findNode,
+  type HazardEngine,
+} from "@/lib/geo/network";
 
 const SEVERITY_COLOR: Record<Severity, string> = {
   LOW: "#3ddc97",
@@ -45,6 +52,19 @@ const SEVERITY_RANK: Record<string, number> = {
 
 const OFFLINE_COLOR = "#5f6878";
 
+/** Monospace glyph inside the marker diamond - no emoji. */
+const TYPE_GLYPH: Record<string, string> = {
+  flood: "W",
+  fire: "F",
+  air_quality: "A",
+  industrial: "I",
+  landslide: "S",
+};
+
+function engineFor(nodeId: string): HazardEngine | undefined {
+  return findNode(nodeId)?.engine;
+}
+
 /** Risk-radius convention (indicative, not a modeled hazard extent).
     Sized to stay visible at regional/country overview zoom. */
 const RADIUS_KM: Partial<Record<Severity, number>> = {
@@ -56,7 +76,7 @@ const RADIUS_KM: Partial<Record<Severity, number>> = {
 /** Telemetry channels shown in the popup, per station type. */
 const TYPE_FIELDS: Record<string, { field: keyof SensorReading; label: string; unit: string }[]> = {
   flood: [
-    { field: "water_level", label: "Water level", unit: "cm" },
+    { field: "water_level", label: "Stage (gauge zero)", unit: "m" },
     { field: "rainfall", label: "Rainfall", unit: "mm/h" },
   ],
   fire: [
@@ -67,6 +87,14 @@ const TYPE_FIELDS: Record<string, { field: keyof SensorReading; label: string; u
   air_quality: [
     { field: "air_quality", label: "Air quality", unit: "AQI" },
     { field: "humidity", label: "Humidity", unit: "%" },
+  ],
+  industrial: [
+    { field: "smoke_level", label: "Gas / smoke index", unit: "ppm" },
+    { field: "temperature", label: "Temperature", unit: "°C" },
+  ],
+  landslide: [
+    { field: "soil_moisture", label: "Soil moisture", unit: "%" },
+    { field: "rainfall", label: "Rainfall", unit: "mm/h" },
   ],
 };
 
@@ -81,10 +109,18 @@ interface HazardMapProps {
   ml?: InferenceStatus | null;
   /** The node whose telemetry the ML service is scoring. */
   mlNodeId?: string | null;
+  /** Drilldown focus - eases the map when the breadcrumb changes region. */
+  focus?: { lng: number; lat: number; zoom: number; key: number } | null;
   onNodeClick?: (nodeId: string) => void;
 }
 
-type LayersState = { nodes: boolean; alerts: boolean; radius: boolean };
+type LayersState = {
+  nodes: boolean;
+  alerts: boolean;
+  radius: boolean;
+  rivers: boolean;
+  boundary: boolean;
+};
 
 const EMPTY_FC = { type: "FeatureCollection" as const, features: [] as any[] };
 
@@ -112,6 +148,7 @@ export default function HazardMap({
   simulation = false,
   ml = null,
   mlNodeId = null,
+  focus = null,
   onNodeClick,
 }: HazardMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -120,11 +157,23 @@ export default function HazardMap({
   const alertMarkersRef = useRef<Map<string, Marker>>(new Map());
   const radiusDataRef = useRef<any>(EMPTY_FC);
   const modeRef = useRef<MapMode>("satellite");
-  const layersRef = useRef<LayersState>({ nodes: true, alerts: true, radius: true });
+  const layersRef = useRef<LayersState>({
+  nodes: true,
+  alerts: true,
+  radius: true,
+  rivers: true,
+  boundary: true,
+});
   const nodesRef = useRef<any[]>(nodes);
 
   const [mode, setMode] = useState<MapMode>("satellite");
-  const [layers, setLayers] = useState<LayersState>({ nodes: true, alerts: true, radius: true });
+  const [layers, setLayers] = useState<LayersState>({
+  nodes: true,
+  alerts: true,
+  radius: true,
+  rivers: true,
+  boundary: true,
+});
   const [layersOpen, setLayersOpen] = useState(false);
 
   modeRef.current = mode;
@@ -153,8 +202,8 @@ export default function HazardMap({
     const map = new MapLibreMap({
       container: containerRef.current,
       style: buildMapStyle("satellite"),
-      center: [77.4, 22.8],
-      zoom: 3.6,
+      center: [86.05, 22.9],
+      zoom: 7.4,
       attributionControl: { compact: true },
       canvasContextAttributes: { preserveDrawingBuffer: true },
       maxPitch: 70,
@@ -231,6 +280,67 @@ export default function HazardMap({
           },
         });
       }
+
+      // Pilot geography overlays (approximate demo cartography)
+      if (!map.getSource("sg-boundary")) {
+        map.addSource("sg-boundary", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: [
+              {
+                type: "Feature",
+                properties: {},
+                geometry: {
+                  type: "Polygon",
+                  coordinates: [[...JHARKHAND_OUTLINE, JHARKHAND_OUTLINE[0]]],
+                },
+              },
+            ],
+          },
+        });
+      }
+      if (!map.getLayer("sg-boundary-line")) {
+        map.addLayer({
+          id: "sg-boundary-line",
+          type: "line",
+          source: "sg-boundary",
+          paint: {
+            "line-color": "#f5a524",
+            "line-opacity": 0.5,
+            "line-width": 1.2,
+            "line-dasharray": [3, 2],
+          },
+        });
+      }
+      if (!map.getSource("sg-rivers")) {
+        map.addSource("sg-rivers", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: RIVERS.map(function (r) {
+              return {
+                type: "Feature",
+                properties: { name: r.name },
+                geometry: { type: "LineString", coordinates: r.line },
+              };
+            }),
+          },
+        });
+      }
+      if (!map.getLayer("sg-rivers-line")) {
+        map.addLayer({
+          id: "sg-rivers-line",
+          type: "line",
+          source: "sg-rivers",
+          paint: {
+            "line-color": "#3b82c4",
+            "line-opacity": 0.75,
+            "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 12, 2.6],
+          },
+        });
+      }
+      applyPilotLayerVisibility();
       applyRadiusVisibility();
 
       // Terrain — real elevation only in terrain mode.
@@ -258,6 +368,22 @@ export default function HazardMap({
     };
   }, []);
 
+  function applyPilotLayerVisibility() {
+    const map = mapRef.current;
+    if (!map) return;
+    const set = (layer: string, visible: boolean) => {
+      try {
+        if (map.getLayer(layer)) {
+          map.setLayoutProperty(layer, "visibility", visible ? "visible" : "none");
+        }
+      } catch {
+        // Layer may not exist yet mid-style-swap.
+      }
+    };
+    set("sg-rivers-line", layersRef.current.rivers);
+    set("sg-boundary-line", layersRef.current.boundary);
+  }
+
   function applyRadiusVisibility() {
     const map = mapRef.current;
     if (!map) return;
@@ -273,6 +399,13 @@ export default function HazardMap({
       // Layer may not exist yet mid-style-swap.
     }
   }
+
+  // Drilldown focus - ease to the selected region/node.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focus) return;
+    map.easeTo({ center: [focus.lng, focus.lat], zoom: focus.zoom, duration: 900 });
+  }, [focus]);
 
   // Mode switching — swap the style; markers are DOM and survive it.
   useEffect(() => {
@@ -308,7 +441,8 @@ export default function HazardMap({
 
   useEffect(() => {
     applyRadiusVisibility();
-  }, [layers.radius]);
+    applyPilotLayerVisibility();
+  }, [layers.radius, layers.rivers, layers.boundary]);
 
   // Node markers — custom SentinelGrid diamonds with telemetry popups.
   useEffect(() => {
@@ -348,7 +482,7 @@ export default function HazardMap({
           : "";
       el.innerHTML = `
         ${pulse ? `<span class="sg-marker-ping"></span>` : ""}
-        <span class="sg-marker-ring"><span class="sg-marker-center"></span></span>
+        <span class="sg-marker-ring"><span class="sg-marker-center">${TYPE_GLYPH[node.node_type] ?? "&bull;"}</span></span>
         <span class="sg-marker-label">${node.node_id}${sevTag}${
           isPrimary ? '<span class="sg-marker-primary-tag">ML</span>' : ""
         }</span>`;
@@ -388,6 +522,9 @@ export default function HazardMap({
             ${statusLive}
           </div>
           <p class="sg-popup-name">${node.name}</p>
+          <div class="sg-popup-engine">${
+            engineFor(node.node_id) ? ENGINE_LABEL[engineFor(node.node_id)!] : ""
+          }${node.node_id === mlNodeId ? " &middot; REAL ML" : ""}</div>
           <div class="sg-popup-risk">
             <div>
               <p class="sg-popup-field-label">Risk score</p>
@@ -517,7 +654,9 @@ export default function HazardMap({
   const LAYER_ROWS: { key: keyof LayersState; label: string }[] = [
     { key: "nodes", label: "Sensor nodes" },
     { key: "alerts", label: "Active alerts" },
-    { key: "radius", label: "Risk radius" },
+    { key: "radius", label: "ML risk radius" },
+    { key: "rivers", label: "Rivers (approx.)" },
+    { key: "boundary", label: "State boundary (approx.)" },
   ];
 
   return (

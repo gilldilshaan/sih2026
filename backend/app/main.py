@@ -51,11 +51,15 @@ async def lifespan(app: FastAPI):
     try:
         state["model"] = predictor.load_model(artifacts_dir(), DEFAULT_STAGE_THRESHOLD_M)
         state["ready"] = True
+        app.state.model = state["model"]
+        app.state.ready = True
         logger.info("inference service ready")
     except Exception:  # noqa: BLE001
         logger.exception("model load FAILED — service starts degraded (503 on /predict)")
         state["model"] = None
         state["ready"] = False
+        app.state.model = None
+        app.state.ready = False
     yield
 
 
@@ -74,6 +78,23 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+
+# ESP32 telemetry ingestion (additive contract — see app/ingest.py, CONTRACTS.md §6)
+from app.ingest import router as ingest_router  # noqa: E402
+
+app.include_router(ingest_router)
+
+# Fire-susceptibility intelligence (additive — trained ML, separate from the
+# node rule engine; see app/fire.py, CONTRACTS.md §8)
+from app.fire import router as fire_router  # noqa: E402
+
+app.include_router(fire_router)
+
+# Meta-Intelligence Layer (additive — trust/mesh/blind-spots/prioritization;
+# see app/meta_intelligence/, CONTRACTS.md §9)
+from app.meta_intelligence.router import router as meta_router  # noqa: E402
+
+app.include_router(meta_router)
 
 
 @app.exception_handler(Exception)

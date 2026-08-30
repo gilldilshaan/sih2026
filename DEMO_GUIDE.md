@@ -43,6 +43,28 @@ cd ml
 .venv/Scripts/python -m pytest tests -q
 ```
 
+## 1b. What you are showing
+
+SentinelGrid is presented as the **Jharkhand Environmental Intelligence
+Network (pilot deployment)**: `India → Jharkhand → East Singhbhum →
+Jamshedpur → nodes`. Pages: `/dashboard` (Command Center), `/national`
+(architecture preview — future states are explicitly not simulated),
+`/architecture` (node hardware flow + hazard authenticity matrix + ESP32
+ingest contract), `/nodes`, `/alerts`, `/analytics`.
+
+Only **flood risk is scored by the trained ML model** (`AI MODEL ACTIVE`);
+fire/air/industrial/landslide use rule/threshold engines and are labeled
+`EDGE RULE ENGINE`, `THRESHOLD ANALYSIS`, `ANOMALY DETECTION`,
+`GEO THRESHOLDS` everywhere. Demo telemetry carries `DEMO`/`SIMULATION`
+badges. Pilot nodes: JH-FLD-001/002 (Subarnarekha & Kharkai), JH-IND-001
+(Adityapur estate), JH-AIR-001 (Sakchi), JH-FIRE-001 + JH-LSL-001 (Dalma
+hills). The flood nodes sit at the real CWC gauge location (datum 111.0 m).
+
+The platform is hardware-ready: nodes can POST full sensor frames to
+`POST /v1/ingest/telemetry` (validated, hazard-routed; flood goes through the
+real model) — see CONTRACTS.md §6 and /architecture. No hardware needed for
+the demo.
+
 ## 2. Demo scenarios
 
 All four scenarios live in the **Simulation** panel at the bottom of the

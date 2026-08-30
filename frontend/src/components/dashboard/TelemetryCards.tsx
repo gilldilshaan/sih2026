@@ -57,7 +57,7 @@ export function TelemetryCard({
 
 export function TelemetryCards({ readings }: { readings: SensorReading[] }) {
   const channels = [
-    { label: "Water level", field: "water_level", unit: "cm" },
+    { label: "Stage (gauge zero)", field: "water_level", unit: "m" },
     { label: "Rainfall", field: "rainfall", unit: "mm/h" },
     { label: "Temperature", field: "temperature", unit: "°C" },
     { label: "Humidity", field: "humidity", unit: "%" },

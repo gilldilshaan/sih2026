@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/alerts", label: "Alerts" },
+  { href: "/dashboard", label: "Command Center" },
+  { href: "/national", label: "National" },
   { href: "/nodes", label: "Nodes" },
+  { href: "/alerts", label: "Alerts" },
   { href: "/analytics", label: "Analytics" },
+  { href: "/architecture", label: "Architecture" },
 ];
 
 export function NavLinks() {

@@ -32,8 +32,9 @@ export default function RootLayout({
               <span className="font-semibold tracking-tight">SentinelGrid</span>
               <span className="hidden h-4 w-px bg-border md:block" />
               <span className="hidden text-xs text-muted md:block">
-                Environmental Intelligence Network
+                Jharkhand Environmental Intelligence Network
               </span>
+              <span className="chip border-ok/40 text-ok">Pilot</span>
             </Link>
             <NavLinks />
           </div>

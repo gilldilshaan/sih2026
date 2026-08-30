@@ -11,7 +11,7 @@ function NodeDetailContent() {
   const params = useParams<{ nodeId: string }>();
   const searchParams = useSearchParams();
   const mockMode = searchParams.get("mock") === "true";
-  const nodeId = params?.nodeId || "FLOOD-01";
+  const nodeId = params?.nodeId || "JH-FLD-001";
 
   const [node, setNode] = useState<Node | null>(null);
   const [readings, setReadings] = useState<SensorReading[]>([]);
