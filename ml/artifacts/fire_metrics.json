@@ -1,0 +1,45 @@
+{
+ "model": "HistGradientBoostingClassifier",
+ "features": [
+  "month_sin",
+  "month_cos",
+  "doy_sin",
+  "doy_cos",
+  "lat",
+  "lon",
+  "rain_7d",
+  "rain_30d",
+  "dry_spell"
+ ],
+ "operating_threshold": 0.135,
+ "test": {
+  "rows": 600425,
+  "positives": 23480,
+  "prevalence_pct": 3.91,
+  "pr_auc": 0.2812,
+  "roc_auc": 0.8997,
+  "precision": 0.2555,
+  "recall": 0.5234,
+  "f1": 0.3434,
+  "confusion_matrix": {
+   "tn": 541141,
+   "fp": 35804,
+   "fn": 11190,
+   "tp": 12290
+  },
+  "recall_at_top_5pct": 0.2998
+ },
+ "validation_pr_auc": 0.1695,
+ "trained_at": "2026-08-29T11:29:36.521392+00:00",
+ "baselines": {
+  "seasonal_rule_feb_may": {
+   "precision": 0.0756,
+   "recall": 0.636,
+   "f1": 0.1352
+  },
+  "month_climatology": {
+   "pr_auc": 0.1145,
+   "roc_auc": 0.7875
+  }
+ }
+}
