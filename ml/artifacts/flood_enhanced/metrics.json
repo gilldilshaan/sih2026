@@ -1,0 +1,108 @@
+{
+ "baseline_production_v2": {
+  "precision": 0.4963,
+  "recall": 0.9251,
+  "f1": 0.646,
+  "roc_auc": 0.8011,
+  "pr_auc": 0.6288,
+  "tp": 6296,
+  "fp": 6390,
+  "fn": 510,
+  "tn": 4114
+ },
+ "enhanced_v3": {
+  "threshold": 0.1112,
+  "precision": 0.5527,
+  "recall": 0.9192,
+  "f1": 0.6904,
+  "roc_auc": 0.8848,
+  "pr_auc": 0.8701,
+  "tp": 6256,
+  "fp": 5062,
+  "fn": 550,
+  "tn": 5442
+ },
+ "permutation_importance_top": [
+  [
+   "stage_roll_min_24h",
+   0.0703
+  ],
+  [
+   "stage_roll_max_6h",
+   0.04355
+  ],
+  [
+   "stage_roll_mean_168h",
+   0.02181
+  ],
+  [
+   "stage_roll_max_24h",
+   0.02027
+  ],
+  [
+   "gwetroot_7d",
+   0.01886
+  ],
+  [
+   "stage_roll_mean_6h",
+   0.0188
+  ],
+  [
+   "stage_roll_min_6h",
+   0.01605
+  ],
+  [
+   "gwetroot_lag1",
+   0.01142
+  ],
+  [
+   "stage_roll_std_24h",
+   0.01111
+  ],
+  [
+   "stage_lag_1h",
+   0.00995
+  ],
+  [
+   "stage_roll_std_6h",
+   0.00967
+  ],
+  [
+   "stage_lag_6h",
+   0.00866
+  ],
+  [
+   "stage_lag_12h",
+   0.0075
+  ],
+  [
+   "stage_roll_mean_24h",
+   0.00318
+  ],
+  [
+   "stage_baseline_dev_168h",
+   0.0021
+  ]
+ ],
+ "features_v3": [
+  "stage_lag_12h",
+  "stage_delta_12h",
+  "stage_delta_24h",
+  "rain_sum_72h",
+  "rain_sum_168h",
+  "stage_roll_mean_12h",
+  "stage_slope_3h",
+  "gwetroot_lag1",
+  "gwetroot_7d",
+  "elevation_mean_m",
+  "slope_deg",
+  "upstream_stage_lag_3h",
+  "upstream_stage_lag_6h",
+  "upstream_stage_lag_12h"
+ ],
+ "provenance": {
+  "power": "NASA POWER daily regional (AG), bbox 21.0-25.4 N / 83.3-88.0 E, 2021-2025, lag-1 day",
+  "terrain": "AWS Terrain Tiles terrarium z9 (static elevation/slope)",
+  "upstream": "documented Kharkai/Subarnarekha station pairs only"
+ }
+}

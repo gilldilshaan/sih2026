@@ -19,7 +19,7 @@ Edge-AI flood-risk model trained on **real CWC (Central Water Commission) teleme
 CWC sensors ──▶ hourly telemetry ──▶ this pipeline (train, offline)
                                         │
                                         ▼
-                          artifacts/model.pkl + model.onnx
+                          artifacts/model.joblib + model.onnx
                                         │
                             src/inference/predict.py   ← offline edge inference
                                         │
@@ -48,7 +48,7 @@ ml/
 ├── predict.py                 ← edge inference CLI (--demo / --input sample.json)
 ├── tests/                     ← pytest: causality, labels, split, quality, inference
 ├── reports/                   ← generated Markdown reports + figures
-└── artifacts/                 ← model.pkl · model.onnx · model_metadata.json · station_thresholds.csv · training_dataset.parquet
+└── artifacts/                 ← model.joblib · model.onnx · model_metadata.json · station_thresholds.csv · training_dataset.parquet
 ```
 
 ## Datasets (all real, read in place via `data/raw/` junctions)
@@ -61,6 +61,26 @@ ml/
 | `RF25_ind*_rfp25.nc` | 0.25° daily all-India grids | audited; reserved for a lag-1-day spatial extension |
 | `DL_FIRE_*` (VIIRS) | India active-fire detections 2021→ | future fire milestone (audited, not used for flood) |
 | AQI snapshot, POWER point weather | single snapshot / single point | audit-only |
+
+
+### Staged: VIIRS active-fire data (`DL_FIRE_*`, NOT used in any training)
+
+Raw NASA FIRMS VIIRS 375 m active-fire detections, all-India, junctioned into
+`data/raw/firms_*` and inventoried — **no fire/hotspot feature exists in the
+training dataset; the flood model never reads these files.**
+
+| File | Satellite | Span | Rows | `type` col |
+| --- | --- | --- | --- | --- |
+| `fire_archive_SV-C2_794276.csv` | VIIRS S-NPP | 2021-01-08 → recent | ~3.54 M | yes (0 = vegetation fire, 2 = static/industrial source) |
+| `fire_archive_J1V-C2_794274.csv` | VIIRS NOAA-20 | 2021-01-08 → recent | ~3.72 M | yes |
+| `fire_nrt_J2V-C2_794275.csv` | VIIRS NOAA-20 | 2024-01-17 → (NRT) | ~1.66 M | no |
+| `fire_nrt_SV-C2_794276.csv`, `fire_nrt_J1V-C2_794274.csv` | SNPP / NOAA-20 | recent tail | 102 K / 23 K | no |
+
+Fields: `latitude, longitude, brightness, scan, track, acq_date, acq_time,
+satellite, instrument, confidence, version, bright_t31, frp, daynight[, type]`.
+Intended future uses (not implemented): Jharkhand fire climatology layer,
+fire-model training features, validation of the frontend fire rule engine.
+`type=2` (gas flares) is relevant to the industrial-node anomaly story.
 
 ## Reproduce
 
@@ -78,20 +98,22 @@ python predict.py --demo                 # offline edge inference
 
 ## Results (validation-selected, single test run)
 
-Selected model: **RandomForest** (300 trees, balanced subsample), threshold
-**0.018** chosen on validation by F2 (recall-weighted). Test year 2025:
+Selected model (v2): **GradientBoosting** (150 trees, depth 3, lr 0.08),
+operating threshold **0.047** chosen on time-ordered validation. Test year
+2025 (real labeled rows only — see `DATA_COVERAGE_AUDIT.md`):
 
 | Metric | Value |
 | --- | --- |
-| Recall | **0.996** (26 missed event-rows of 7,703) |
-| Precision | 0.491 |
-| F1 | 0.658 |
-| PR-AUC | 0.581 |
-| Event blocks detected | 474 / 475 |
+| Recall | **0.925** |
+| Precision | 0.496 |
+| F1 | 0.646 |
+| ROC-AUC / PR-AUC | 0.801 / 0.629 |
+| Event blocks detected | 467 / 475 |
 | Median detection lead time | **24 h** |
-| Model size | 37 MB pickle (300 trees) · 18.5 MB ONNX · parity max Δ 1.5e-07 |
+| Artifacts | model.joblib (204 KB) · model.onnx (82 KB) · ONNX parity max Δ ≈ 1.5e-07 |
 
-Full details: `reports/final_test_evaluation.md`, `reports/model_comparison.md`.
+Full details: `ML_TRAINING_REPORT.md`, `reports/final_test_evaluation.md`,
+`reports/model_comparison.md`, `VALIDATION_REPORT.md`.
 
 ## Label strategy (honest)
 
@@ -126,8 +148,7 @@ Stations are eligible only with ≥ 2,000 training rows and stage std ≥ 0.30 m
 
 ## Edge deployment
 
-`predict.py` runs fully offline (no network, no LLM). Pickle artifact 37 MB (300 trees; reduce rf_estimators to shrink),
-ONNX artifact 18.5 MB exported with 1.5e-07 max prediction deviation. Suitable for
-ONNX artifact exported with 1.5e-07 max prediction deviation. Suitable for
+`predict.py` runs fully offline (no network, no LLM). joblib artifact ~204 KB,
+ONNX ~82 KB (exported with ≈1.5e-07 max prediction deviation). Suitable for
 Raspberry Pi / x86 edge boxes / Jetson (CPU). ESP32-class MCUs would need a
 transpiled tree ensemble — not claimed here.
