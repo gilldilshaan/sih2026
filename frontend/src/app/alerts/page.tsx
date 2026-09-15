@@ -1,296 +1,324 @@
 "use client";
 
-import type { Alert, Node, Prediction, SensorReading, Severity } from "@/types/api";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useState, useEffect } from "react";
-import { Container } from "@/components/ui/layout";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { Stat, StatRow, StatDivider } from "@/components/shared/Stat";
-import { SeverityBadge } from "@/components/shared/SeverityBadge";
-import { EmptyState } from "@/components/shared/EmptyState";
+import { useState } from "react";
+import Link from "next/link";
+import { RiskIndicator } from "@/components/shared/RiskIndicator";
+import { getRiskLevelConfig, COLORS } from "@/lib/design-system/tokens";
+import { ChevronRightIcon, ExclamationTriangleIcon, ClockIcon, Cross2Icon, CheckCircledIcon, MagicWandIcon, DrawingPinIcon } from "@radix-ui/react-icons";
 
-const SEVERITY_FILTERS = ["ALL", "LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
-type SeverityFilter = (typeof SEVERITY_FILTERS)[number];
-type StateFilter = "ACTIVE" | "ACKNOWLEDGED" | "ALL";
+// Mock alert data
+type AlertStatus = 'critical' | 'high' | 'moderate' | 'low' | 'resolved';
 
-const RAIL_CLASS: Record<string, string> = {
-  LOW: "border-l-ok",
-  MEDIUM: "border-l-warn",
-  HIGH: "border-l-high",
-  CRITICAL: "border-l-crit",
+interface Alert {
+  id: string;
+  title: string;
+  region: string;
+  riskScore: number;
+  status: AlertStatus;
+  detectedAt: string;
+  primarySignals: string[];
+  resolvedAt?: string;
+}
+
+const MOCK_ALERTS: Alert[] = [
+  {
+    id: "alert-1",
+    title: "Wildfire Risk Alert",
+    region: "District A - Forest Reserve",
+    riskScore: 87,
+    status: 'critical',
+    detectedAt: "12 minutes ago",
+    primarySignals: [
+      "Low recent rainfall",
+      "Seasonal high-risk period",
+      "High temperature",
+    ],
+  },
+  {
+    id: "alert-2",
+    title: "Elevated Fire Risk",
+    region: "District B - Agricultural Zone",
+    riskScore: 72,
+    status: 'high',
+    detectedAt: "2 hours ago",
+    primarySignals: [
+      "Dry environmental conditions",
+      "Low humidity",
+      "Wind patterns",
+    ],
+  },
+  {
+    id: "alert-3",
+    title: "Monitoring Advisory",
+    region: "District C - Rural Area",
+    riskScore: 58,
+    status: 'moderate',
+    detectedAt: "6 hours ago",
+    primarySignals: [
+      "Seasonal conditions",
+      "Moderate dryness",
+    ],
+  },
+  {
+    id: "alert-4",
+    title: "Resolved - Fire Risk",
+    region: "District D - Urban Periphery",
+    riskScore: 45,
+    status: 'resolved',
+    detectedAt: "1 day ago",
+    resolvedAt: "4 hours ago",
+    primarySignals: [
+      "Temporary environmental factors",
+    ],
+  },
+  {
+    id: "alert-5",
+    title: "Low Risk Monitoring",
+    region: "District E - Protected Forest",
+    riskScore: 28,
+    status: 'low',
+    detectedAt: "3 hours ago",
+    primarySignals: [
+      "Normal conditions",
+    ],
+  },
+];
+
+const STATUS_CONFIG: Record<AlertStatus, { label: string; color: string; bgColor: string; icon: React.ReactNode }> = {
+  critical: {
+    label: "CRITICAL",
+    color: COLORS.risk.critical,
+    bgColor: COLORS.riskBg.critical,
+    icon: <ExclamationTriangleIcon className="w-4 h-4" />,
+  },
+  high: {
+    label: "HIGH",
+    color: COLORS.risk.high,
+    bgColor: COLORS.riskBg.high,
+    icon: <ExclamationTriangleIcon className="w-4 h-4" />,
+  },
+  moderate: {
+    label: "MODERATE",
+    color: COLORS.risk.moderate,
+    bgColor: COLORS.riskBg.moderate,
+    icon: <ExclamationTriangleIcon className="w-4 h-4" />,
+  },
+  low: {
+    label: "LOW",
+    color: COLORS.risk.low,
+    bgColor: COLORS.riskBg.low,
+    icon: <CheckCircledIcon className="w-4 h-4" />,
+  },
+  resolved: {
+    label: "RESOLVED",
+    color: COLORS.risk.low,
+    bgColor: COLORS.riskBg.low,
+    icon: <CheckCircledIcon className="w-4 h-4" />,
+  },
 };
 
-const SEV_ORDER: Record<string, number> = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+export default function AlertsPage() {
+  const [filter, setFilter] = useState<AlertStatus | 'all'>('all');
 
-/** Fields most relevant to each hazard, drawn from the node's latest reading. */
-const HAZARD_FIELDS: Record<string, { field: keyof SensorReading; label: string; unit: string }[]> = {
-  fire: [
-    { field: "smoke_level", label: "Smoke", unit: "ppm" },
-    { field: "temperature", label: "Temperature", unit: "°C" },
-  ],
-  flood: [
-    { field: "water_level", label: "Water level", unit: "cm" },
-    { field: "rainfall", label: "Rainfall", unit: "mm/h" },
-  ],
-  smoke: [
-    { field: "smoke_level", label: "Smoke", unit: "ppm" },
-    { field: "temperature", label: "Temperature", unit: "°C" },
-  ],
-  air_quality: [{ field: "air_quality", label: "Air quality", unit: "AQI" }],
-  pollution: [{ field: "air_quality", label: "Air quality", unit: "AQI" }],
-};
+  const filteredAlerts = filter === 'all' 
+    ? MOCK_ALERTS 
+    : MOCK_ALERTS.filter(alert => alert.status === filter);
 
-function AlertsContent() {
-  const searchParams = useSearchParams();
-  const mockMode = searchParams.get("mock") === "true";
-
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [nodes, setNodes] = useState<Node[]>([]);
-  const [latestReadings, setLatestReadings] = useState<Record<string, SensorReading>>({});
-  const [predictions, setPredictions] = useState<Prediction[]>([]);
-  const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("ALL");
-  const [stateFilter, setStateFilter] = useState<StateFilter>("ALL");
-  const [acknowledgedIds, setAcknowledgedIds] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const { apiClient } = await import("@/lib/api").then((m) => m);
-        const [alertsData, nodesData, readingsData, predictionsData] = await Promise.all([
-          apiClient.alerts.list({ active: true }),
-          apiClient.nodes.list(),
-          apiClient.telemetry.latest(),
-          apiClient.predictions.latest(),
-        ]);
-        setAlerts(alertsData);
-        setNodes(nodesData);
-        setPredictions(predictionsData);
-        const byNode: Record<string, SensorReading> = {};
-        readingsData.forEach((r) => {
-          byNode[r.node_id] = r;
-        });
-        setLatestReadings(byNode);
-      } catch (error) {
-        console.error("Failed to fetch alerts:", error);
-      }
-    }
-
-    fetchData();
-  }, [mockMode]);
-
-  const nodeById = new Map(nodes.map((n) => [n.node_id, n]));
-  const predictionByNode = new Map(predictions.map((p) => [p.node_id, p]));
-
-  const activeCount = alerts.filter((a) => !a.acknowledged && !acknowledgedIds.has(a.id)).length;
-  const criticalCount = alerts.filter((a) => a.severity === "CRITICAL").length;
-  const warningCount = alerts.filter((a) => a.severity === "HIGH").length;
-  const acknowledgedCount = alerts.length - activeCount;
-
-  const visibleAlerts = alerts
-    .filter((a) => severityFilter === "ALL" || a.severity === severityFilter)
-    .filter((a) => {
-      const isAck = a.acknowledged || acknowledgedIds.has(a.id);
-      if (stateFilter === "ACTIVE") return !isAck;
-      if (stateFilter === "ACKNOWLEDGED") return isAck;
-      return true;
-    })
-    .sort((a, b) => (SEV_ORDER[a.severity] ?? 9) - (SEV_ORDER[b.severity] ?? 9));
-
-  const handleAcknowledge = async (alertId: string) => {
-    try {
-      const { apiClient } = await import("@/lib/api");
-      await apiClient.alerts.acknowledge(alertId);
-      setAcknowledgedIds((prev) => new Set(prev).add(alertId));
-    } catch (error) {
-      console.error("Failed to acknowledge alert:", error);
-    }
-  };
+  const activeCount = MOCK_ALERTS.filter(a => a.status !== 'resolved').length;
 
   return (
-    <Container>
-      <PageHeader
-        label="Alert log"
-        title="Alerts"
-        subtitle="Environmental incidents requiring attention"
-      />
-
-      <StatRow>
-        <Stat label="Active" value={String(activeCount).padStart(2, "0")} />
-        <StatDivider />
-        <Stat label="Critical" value={String(criticalCount).padStart(2, "0")} tone={criticalCount > 0 ? "crit" : undefined} />
-        <StatDivider />
-        <Stat label="Warning" value={String(warningCount).padStart(2, "0")} tone={warningCount > 0 ? "warn" : undefined} />
-        <StatDivider />
-        <Stat label="Acknowledged" value={String(acknowledgedCount).padStart(2, "0")} tone="ok" />
-      </StatRow>
-
-      {/* Filter bar */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {SEVERITY_FILTERS.map((severity) => (
-          <button
-            key={severity}
-            onClick={() => setSeverityFilter(severity)}
-            className={`num rounded-lg border px-3 py-1.5 text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] ${
-              severityFilter === severity
-                ? "border-primary/50 bg-primary/10 font-medium text-primary"
-                : "border-border text-muted hover:border-[#2c3648] hover:bg-raised hover:text-foreground"
-            }`}
-          >
-            {severity}
-          </button>
-        ))}
-        <div className="mx-1 hidden h-5 w-px bg-border sm:block" />
-        {(["ACTIVE", "ACKNOWLEDGED", "ALL"] as StateFilter[]).map((state) => (
-          <button
-            key={state}
-            onClick={() => setStateFilter(state)}
-            className={`num rounded-lg border px-3 py-1.5 text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] ${
-              stateFilter === state
-                ? "border-border bg-raised font-medium text-foreground"
-                : "border-border text-muted hover:border-[#2c3648] hover:bg-raised hover:text-foreground"
-            }`}
-          >
-            {state}
-          </button>
-        ))}
+    <div className="page">
+      {/* Page Header */}
+      <div className="page-header">
+        <h1 className="page-header-title">ALERT INTELLIGENCE</h1>
+        <p className="page-header-subtitle">
+          Monitor locations requiring attention based on AI-assisted wildfire risk assessment.
+        </p>
       </div>
 
-      {/* Alert list */}
-      <div className="mt-4 space-y-3">
-        {visibleAlerts.length === 0 ? (
-          <div className="panel">
-            <EmptyState
-              title="No alerts match this view"
-              description="New incidents will appear here the moment a node crosses a threshold."
-            />
+      {/* Alert Summary */}
+      <div className="mb-24">
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-12">
+              <div className="flex items-center gap-4">
+                <ExclamationTriangleIcon className="w-6 h-6 text-risk-high" />
+                <span className="label-mono text-sm">ACTIVE ALERTS</span>
+              </div>
+              <div className="num text-4xl">{activeCount}</div>
+            </div>
+            <Link href="/risk-map" className="flex items-center gap-2 text-primary hover:text-primary-soft transition-colors">
+              <span className="text-sm font-medium">View Risk Map</span>
+              <ChevronRightIcon className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Alert Filters */}
+      <div className="mb-24">
+        <div className="flex flex-wrap gap-4">
+          {(['all', 'critical', 'high', 'moderate', 'low', 'resolved'] as const).map((f) => {
+            const isActive = filter === f;
+            const config = f === 'all' ? null : STATUS_CONFIG[f];
+            return (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`px-12 py-6 rounded-md text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-primary text-background'
+                    : 'bg-raised text-muted hover:text-foreground hover:bg-elevated-surface'
+                }`}
+                style={f !== 'all' && !isActive ? {
+                  border: `1px solid ${config?.color + '33'}`,
+                } : {}}
+              >
+                {f === 'all' ? 'ALL ALERTS' : config?.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Alerts List */}
+      <div className="space-y-12">
+        {filteredAlerts.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-state-icon">
+              <CheckCircledIcon className="w-8 h-8" />
+            </div>
+            <h3 className="empty-state-title">No alerts match your filter</h3>
+            <p className="empty-state-description">
+              {filter === 'all' 
+                ? 'No active alerts at this time. All regions are within normal risk parameters.'
+                : `No ${filter} alerts currently. Try a different filter.`}
+            </p>
           </div>
         ) : (
-          visibleAlerts.map((alert) => {
-            const isAck = alert.acknowledged || acknowledgedIds.has(alert.id);
-            const node = nodeById.get(alert.node_id);
-            const reading = latestReadings[alert.node_id];
-            const prediction = predictionByNode.get(alert.node_id);
-            const fields = HAZARD_FIELDS[alert.hazard] ?? [];
-
+          filteredAlerts.map((alert, index) => {
+            const config = STATUS_CONFIG[alert.status];
+            const riskConfig = getRiskLevelConfig(alert.riskScore);
+            
             return (
-              <article
+              <div 
                 key={alert.id}
-                className={`rounded-r-lg border-l-2 px-4 py-3.5 transition-colors duration-200 ${
-                  RAIL_CLASS[alert.severity] ?? "border-l-border"
-                } ${
-                  alert.severity === "CRITICAL" && !isAck
-                    ? "bg-crit/[0.05] hover:bg-crit/[0.08]"
-                    : "panel hover:bg-raised/60"
-                }`}
+                className={`alert-card ${alert.status !== 'resolved' ? 'border-l-4' : ''}`}
+                style={alert.status !== 'resolved' ? {
+                  borderLeftColor: config?.color,
+                } : {}}
               >
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <SeverityBadge severity={alert.severity} />
-                  <span className="num text-xs font-medium uppercase tracking-[0.14em]">
-                    {alert.hazard.replace("_", " ")}
-                  </span>
-                  <span className="text-xs text-muted">
-                    {alert.node_id}
-                    {node ? ` · ${node.name}` : ""}
-                  </span>
-                  <span className="num ml-auto text-xs text-faint">
-                    {new Date(alert.timestamp).toLocaleTimeString()}
-                  </span>
-                </div>
-
-                <p className="mt-2 text-sm leading-6">{alert.message}</p>
-
-                {/* Operational metadata */}
-                <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 border-t border-border pt-3">
-                  {fields.map(({ field, label, unit }) => {
-                    const raw = reading ? reading[field] : null;
-                    const hasValue = raw !== null && raw !== undefined;
-                    return (
-                      <div key={String(field)}>
-                        <p className="label-mono">{label}</p>
-                        <p className="num mt-0.5 text-sm">
-                          {hasValue ? `${raw} ${unit}` : <span className="text-faint">N/A</span>}
-                        </p>
-                      </div>
-                    );
-                  })}
-                  <div>
-                    <p className="label-mono">Risk</p>
-                    <p className="num mt-0.5 text-sm">{alert.risk_score?.toFixed(2) ?? "—"}</p>
-                  </div>
-                  <div>
-                    <p className="label-mono">Status</p>
-                    <p className={`num mt-0.5 text-sm uppercase tracking-wider ${isAck ? "text-ok" : ""}`}>
-                      {isAck ? "Acknowledged" : "Active"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Recommended response from the node's latest prediction */}
-                {prediction?.recommended_action && (
-                  <div className="mt-3 rounded-lg border border-primary/25 bg-primary/[0.06] px-3.5 py-2.5">
-                    <p className="label-mono text-primary">Recommended response</p>
-                    <p className="mt-0.5 text-sm leading-6">{prediction.recommended_action}</p>
-                  </div>
-                )}
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <a
-                    href={`/nodes/${alert.node_id}`}
-                    className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-muted transition-colors duration-200 hover:border-[#2c3648] hover:bg-raised hover:text-foreground"
-                  >
-                    View node
-                  </a>
-                  {!isAck && (
-                    <button
-                      onClick={() => handleAcknowledge(alert.id)}
-                      className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-primary transition-colors duration-200 hover:border-primary/40 hover:bg-primary/10 active:scale-[0.98]"
-                      aria-label={`Acknowledge ${alert.severity} ${alert.hazard} alert`}
+                <div className="alert-card-header">
+                  <div className="alert-card-severity">
+                    <span
+                      className="alert-card-severity-badge"
+                      style={{
+                        backgroundColor: config?.bgColor,
+                        borderColor: config?.color + '33',
+                        color: config?.color,
+                      }}
                     >
-                      Acknowledge
-                    </button>
+                      {config?.icon}
+                      {config?.label}
+                    </span>
+                    <span className="alert-card-time">
+                      <ClockIcon className="w-3 h-3 inline mr-2" />
+                      {alert.detectedAt}
+                    </span>
+                  </div>
+                  {alert.resolvedAt && (
+                    <span className="text-risk-low text-sm font-medium flex items-center gap-2">
+                      <CheckCircledIcon className="w-4 h-4" />
+                      Resolved {alert.resolvedAt}
+                    </span>
                   )}
-                  {isAck && <span className="text-xs text-ok">✓ Acknowledged</span>}
                 </div>
-              </article>
+
+                <h3 className="alert-card-title">{alert.title}</h3>
+                <p className="alert-card-description">{alert.region}</p>
+
+                <div className="flex items-center justify-between mt-12 pt-12 border-t border-border">
+                  <div className="flex items-center gap-16">
+                    <div className="alert-card-metrics">
+                      <div className="alert-card-metric">
+                        <span className="alert-card-metric-label">RISK PROBABILITY</span>
+                        <span className="alert-card-metric-value">{alert.riskScore}%</span>
+                      </div>
+                    </div>
+                    <RiskIndicator score={alert.riskScore} size="small" />
+                  </div>
+                  
+                  <div className="flex gap-8">
+                    <Link 
+                      href={`/risk-map?location=${encodeURIComponent(alert.region)}`}
+                      className="text-primary text-sm font-medium hover:text-primary-soft transition-colors flex items-center gap-2"
+                    >
+                      <DrawingPinIcon className="w-4 h-4" />
+                      View Location
+                    </Link>
+                    <Link 
+                      href={`/prediction?location=${encodeURIComponent(alert.region)}`}
+                      className="text-muted text-sm font-medium hover:text-foreground transition-colors flex items-center gap-2"
+                    >
+                      <MagicWandIcon className="w-4 h-4" />
+                      View Analysis
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="mt-12 pt-12 border-t border-border">
+                  <span className="label-mono text-sm mb-8 block">PRIMARY SIGNALS</span>
+                  <ul className="space-y-4">
+                    {alert.primarySignals.map((signal, i) => (
+                      <li key={i} className="flex items-center gap-6 text-body">
+                        <span className="w-4 h-4 rounded-full bg-muted/20 flex items-center justify-center text-muted text-xs">
+                          {i + 1}
+                        </span>
+                        <span>{signal}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             );
           })
         )}
       </div>
 
-      {/* Latest activity — derived from alert timestamps */}
-      {alerts.length > 0 && (
-        <section className="panel mt-4 p-4">
-          <p className="label-mono">Latest activity</p>
-          <div className="mt-3 space-y-2">
-            {[...alerts]
-              .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-              .slice(0, 6)
-              .map((alert) => (
-                <div key={`activity-${alert.id}`} className="flex items-baseline gap-3 text-sm">
-                  <span className="num flex-none text-xs text-faint">
-                    {new Date(alert.timestamp).toLocaleTimeString()}
-                  </span>
-                  <span className="num flex-none text-xs">{alert.node_id}</span>
-                  <span className="min-w-0 truncate text-muted">{alert.message}</span>
-                </div>
-              ))}
+      {/* Alert Statistics */}
+      {filteredAlerts.length > 0 && (
+        <section className="mt-24 pt-16 border-t border-border">
+          <div className="section-header">
+            <div className="section-header-left">
+              <h2 className="section-title">ALERT STATISTICS</h2>
+              <p className="text-muted mt-2">Summary of current alert distribution</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+            <div className="card text-center">
+              <div className="num text-3xl">{MOCK_ALERTS.filter(a => a.status === 'critical').length}</div>
+              <span className="label-mono text-sm">CRITICAL</span>
+            </div>
+            <div className="card text-center">
+              <div className="num text-3xl">{MOCK_ALERTS.filter(a => a.status === 'high').length}</div>
+              <span className="label-mono text-sm">HIGH</span>
+            </div>
+            <div className="card text-center">
+              <div className="num text-3xl">{MOCK_ALERTS.filter(a => a.status === 'moderate').length}</div>
+              <span className="label-mono text-sm">MODERATE</span>
+            </div>
+            <div className="card text-center">
+              <div className="num text-3xl">{MOCK_ALERTS.filter(a => a.status === 'low').length}</div>
+              <span className="label-mono text-sm">LOW</span>
+            </div>
+            <div className="card text-center">
+              <div className="num text-3xl">{MOCK_ALERTS.filter(a => a.status === 'resolved').length}</div>
+              <span className="label-mono text-sm">RESOLVED</span>
+            </div>
           </div>
         </section>
-      )}
-    </Container>
-  );
-}
-
-export default function AlertsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto w-full max-w-7xl px-4 py-10 text-sm text-muted">
-          Loading alerts…
-        </div>
-      }
-    >
-      <AlertsContent />
-    </Suspense>
+        )}
+      </div>
   );
 }

@@ -1,0 +1,23 @@
+{
+ "validation": {
+  "rows": 572424,
+  "positives": 18988,
+  "prevalence_pct": 3.32,
+  "pr_auc": 0.1895,
+  "roc_auc": 0.8747
+ },
+ "test": {
+  "threshold": 0.755,
+  "precision": 0.2415,
+  "recall": 0.6293,
+  "f1": 0.349,
+  "pr_auc": 0.3274,
+  "roc_auc": 0.9079,
+  "confusion_matrix": {
+   "tn": 502269,
+   "fp": 45550,
+   "fn": 8542,
+   "tp": 14499
+  }
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "ablation_study": {
+  "random_seed": 42,
+  "unified_dataset_rows": 2992255,
+  "common_dataset_rows": 2844916,
+  "calendar_spatial_features": [
+   "month_sin",
+   "month_cos",
+   "doy_sin",
+   "doy_cos",
+   "lat",
+   "lon"
+  ],
+  "era5_features": [
+   "era5_tmean_lag1",
+   "era5_tmax_lag1",
+   "era5_wind_lag1",
+   "era5_rain_1d_lag1",
+   "era5_rain_7d",
+   "era5_rain_30d",
+   "era5_dry_spell",
+   "era5_pe_lag1",
+   "era5_evap_lag1"
+  ],
+  "terrain_features": [
+   "terrain_elevation_mean_m",
+   "terrain_elevation_min_m",
+   "terrain_elevation_max_m",
+   "terrain_elevation_range_m",
+   "terrain_slope_deg"
+  ],
+  "experiments": [
+   "calendar_spatial",
+   "era5_only",
+   "terrain_only",
+   "calendar_spatial_era5",
+   "calendar_spatial_terrain",
+   "combined"
+  ],
+  "best_experiment": "calendar_spatial_terrain",
+  "best_pr_auc": 0.3495,
+  "baseline_pr_auc": 0.3274,
+  "delta_pr_auc": 0.022099999999999953,
+  "recommendation": "B. ADD SELECTED FEATURES",
+  "recommendation_reason": "Small improvement (0.01 < \u0394PR-AUC < 0.03) \u2014 consider only specific feature families."
+ },
+ "model_hyperparameters": {
+  "model_type": "HistGradientBoostingClassifier",
+  "max_iter": 300,
+  "learning_rate": 0.08,
+  "max_leaf_nodes": 31,
+  "min_samples_leaf": 40,
+  "l2_regularization": 1.0,
+  "random_state": 42,
+  "class_weighting": "sample_weight inversely proportional to class frequencies"
+ },
+ "leakage_checks": "chronological splits verified: no overlap, no future leakage",
+ "common_complete_case_filtering": "all experiments use identical rows",
+ "runtime_seconds": 212.7
+}

@@ -1,0 +1,17 @@
+{
+ "train": {
+  "rows": 1701632,
+  "positives": 72797,
+  "prevalence_pct": 4.28
+ },
+ "val": {
+  "rows": 572424,
+  "positives": 18988,
+  "prevalence_pct": 3.32
+ },
+ "test": {
+  "rows": 570860,
+  "positives": 23041,
+  "prevalence_pct": 4.04
+ }
+}

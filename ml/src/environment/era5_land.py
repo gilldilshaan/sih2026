@@ -92,8 +92,8 @@ def main() -> int:
                           "https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land "
                           "(logged in), then re-run.", flush=True)
                     return 1
-                # exponential back-off: 30, 60, 120, 180 s
-                wait = 30 * attempt
+                # exponential back-off: 30, 60, 120, 180 s (capped at 180s)
+                wait = min(30 * attempt, 180)
                 print(f"  retrying in {wait}s...", flush=True)
                 time.sleep(wait)
         if ok:

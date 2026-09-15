@@ -1,0 +1,7 @@
+INFO:     Started server process [34424]
+INFO:     Waiting for application startup.
+2026-09-15 12:52:42,203 INFO sentinelgrid.predictor loading model artifacts from C:\Users\gilld\OneDrive\Desktop\SIH2026\backend\artifacts
+2026-09-15 12:52:43,043 INFO sentinelgrid.predictor model ready: gradient_boosting vflood-stage-exceedance-v2.0 | 34 features | 22 registered stations | threshold 0.0471
+2026-09-15 12:52:43,046 INFO sentinelgrid.service inference service ready
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8001 (Press CTRL+C to quit)

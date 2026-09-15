@@ -1,0 +1,7 @@
+experiment,feature_groups,n_features,pr_auc,roc_auc,precision,recall,f1,threshold
+calendar_spatial_terrain,CALENDAR_SPATIAL+ TERRAIN,11,0.3495,0.9155,0.2574,0.6214,0.364,0.77
+combined,CALENDAR_SPATIAL + ERA5+ TERRAIN,20,0.3454,0.9171,0.3309,0.4837,0.393,0.78
+calendar_spatial,CALENDAR_SPATIAL,6,0.3274,0.9079,0.2415,0.6293,0.349,0.755
+calendar_spatial_era5,CALENDAR_SPATIAL + ERA5,15,0.3249,0.9048,0.2848,0.5333,0.3713,0.765
+terrain_only,+ TERRAIN,5,0.1323,0.7142,0.1754,0.2445,0.2042,0.695
+era5_only, + ERA5,9,0.1284,0.7856,0.1109,0.4968,0.1814,0.635

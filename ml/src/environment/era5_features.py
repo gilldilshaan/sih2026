@@ -36,6 +36,9 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+
 from src.fire.dataset import LAT0, LON0, CELL  # same grid as the fire model
 
 NC_DIR = Path(__file__).resolve().parents[2] / "data" / "raw" / "era5_land"

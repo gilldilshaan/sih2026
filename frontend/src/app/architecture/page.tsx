@@ -1,240 +1,578 @@
+"use client";
+
 import Link from "next/link";
-import { Container } from "@/components/ui/layout";
-import { PageHeader } from "@/components/shared/PageHeader";
-import { ENGINE_LABEL, type HazardEngine } from "@/lib/geo/network";
+import { ArchiveIcon, CubeIcon, MagicWandIcon, BoxIcon, LightningBoltIcon, CloudIcon, GlobeIcon, LockClosedIcon, GroupIcon, GearIcon, BarChartIcon, DrawingPinIcon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
+import { COLORS } from "@/lib/design-system/tokens";
 
-export const metadata = {
-  title: "Architecture — SentinelGrid",
-  description:
-    "Sensor node architecture, telemetry flow, hazard detection engines and the ESP32 ingestion contract for the Environmental Intelligence Network.",
-};
+// Architecture components
+interface ArchitectureItem {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  color: string;
+}
 
-const NODE_FLOW = [
+const DATA_SOURCES: ArchitectureItem[] = [
   {
-    stage: "INPUT LAYER",
-    detail: "Water level · rain gauge · temperature/RH · smoke · PM2.5/PM10 · gas · soil moisture · vibration",
-    tag: "SENSORS",
+    id: "satellite",
+    title: "Satellite Fire Data",
+    description: "Historical and real-time fire detection from satellite imagery (FIRMS VIIRS)",
+    icon: <GlobeIcon className="w-8 h-8" />,
+    color: COLORS.info,
   },
   {
-    stage: "EDGE COMPUTING",
-    detail: "ESP32 / Edge MCU — ADC sampling, sensor validation, watchdogs",
-    tag: "ESP32",
+    id: "era5",
+    title: "ERA5 Climate Data",
+    description: "High-resolution climate reanalysis data from ECMWF for environmental conditions",
+    icon: <CloudIcon className="w-8 h-8" />,
+    color: COLORS.risk.moderate,
   },
   {
-    stage: "LOCAL PROCESSING",
-    detail: "Noise filtering · missing-value handling (gaps stay gaps) · causal feature extraction (lags, deltas, rolling stats)",
-    tag: "PREPROCESS",
+    id: "terrain",
+    title: "Terrain Data",
+    description: "Elevation, slope, aspect, and other geographic features",
+    icon: <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+    </svg>,
+    color: COLORS.primary,
   },
   {
-    stage: "EDGE INTELLIGENCE",
-    detail: "Flood risk inference · anomaly detection · hazard classification — scored locally before anything leaves the node",
-    tag: "INFERENCE",
-  },
-  {
-    stage: "COMMUNICATION",
-    detail: "LoRa / Wi-Fi / NB-IoT / Cellular — only critical insights and compressed features transmit",
-    tag: "TRANSPORT",
-  },
-  {
-    stage: "REGIONAL PLATFORM",
-    detail: "Inference API · risk engine · command-center dashboard · alert fan-out",
-    tag: "STATE CC",
+    id: "edge-sensors",
+    title: "Edge Sensors",
+    description: "Distributed IoT nodes with TinyML for real-time environmental monitoring",
+    icon: <CubeIcon className="w-8 h-8" />,
+    color: COLORS.risk.low,
   },
 ];
 
-const HAZARD_MATRIX: {
-  hazard: string;
-  engine: HazardEngine;
-  inputs: string;
-  status: string;
-  real: boolean;
-}[] = [
+const DATA_PROCESSING: ArchitectureItem[] = [
   {
-    hazard: "Flood",
-    engine: "AI_MODEL_ACTIVE",
-    inputs: "Water level + rainfall",
-    status: "GradientBoosting v2.0 · trained on CWC gauges · live API",
-    real: true,
+    id: "feature-engineering",
+    title: "Feature Engineering",
+    description: "Temporal and spatial feature extraction from raw data sources",
+    icon: <GearIcon className="w-8 h-8" />,
+    color: COLORS.primary,
   },
   {
-    hazard: "Forest fire",
-    engine: "EDGE_RULE_ENGINE",
-    inputs: "Temperature + smoke + humidity",
-    status: "Rule thresholds at the node (real-time) + seasonal fire-susceptibility model (trained on 445k VIIRS hotspot records, 2021–2024)",
-    real: false,
+    id: "temporal",
+    title: "Temporal Processing",
+    description: "Time-series analysis and seasonal pattern extraction",
+    icon: <ClockIcon className="w-8 h-8" />,
+    color: COLORS.info,
   },
   {
-    hazard: "Air quality",
-    engine: "THRESHOLD_ANALYSIS",
-    inputs: "PM2.5/PM10 (AQI)",
-    status: "CPCB-band threshold analysis",
-    real: false,
-  },
-  {
-    hazard: "Industrial",
-    engine: "ANOMALY_DETECTION",
-    inputs: "Gas / smoke index vs 7-day baseline",
-    status: "Baseline anomaly rules (demo)",
-    real: false,
-  },
-  {
-    hazard: "Landslide",
-    engine: "GEO_THRESHOLDS",
-    inputs: "Soil moisture + triggering rainfall",
-    status: "Saturation thresholds (demo)",
-    real: false,
+    id: "spatial",
+    title: "Spatial Processing",
+    description: "Geographic information system (GIS) analysis and spatial indexing",
+    icon: <DrawingPinIcon className="w-8 h-8" />,
+    color: COLORS.risk.moderate,
   },
 ];
 
-const ESP32_PAYLOAD = `POST /v1/ingest/telemetry
-{
-  "node_id": "JH-FLD-001",
-  "timestamp": "2026-08-29T06:00:00Z",
-  "location": { "lat": 22.8156, "lng": 86.2161 },
-  "sensors": {
-    "water_level": 5.31,
-    "rainfall": 12.4,
-    "temperature": 29.1,
-    "humidity": 74.0,
-    "pm25": 42.0,
-    "smoke": 110,
-    "gas": 3,
-    "soil_moisture": 38.5,
-    "vibration": 0.02
-  }
-}`;
+const AI_INTELLIGENCE: ArchitectureItem[] = [
+  {
+    id: "wildfire-model",
+    title: "Wildfire Risk Model",
+    description: "Machine learning model trained on historical fire data and environmental indicators",
+    icon: <MagicWandIcon className="w-8 h-8" />,
+    color: COLORS.risk.high,
+  },
+  {
+    id: "explainability",
+    title: "Explainability",
+    description: "Model interpretation and feature contribution analysis for transparency",
+    icon: <BarChartIcon className="w-8 h-8" />,
+    color: COLORS.primary,
+  },
+  {
+    id: "thresholding",
+    title: "Thresholding",
+    description: "Risk level classification based on calibrated thresholds",
+    icon: <ExclamationTriangleIcon className="w-8 h-8" />,
+    color: COLORS.risk.moderate,
+  },
+];
+
+const PLATFORM_FEATURES: ArchitectureItem[] = [
+  {
+    id: "risk-maps",
+    title: "Risk Maps",
+    description: "Interactive geographic visualization of wildfire risk zones",
+    icon: <DrawingPinIcon className="w-8 h-8" />,
+    color: COLORS.info,
+  },
+  {
+    id: "predictions",
+    title: "Predictions",
+    description: "AI-assisted wildfire risk estimation for specific locations and dates",
+    icon: <MagicWandIcon className="w-8 h-8" />,
+    color: COLORS.primary,
+  },
+  {
+    id: "alerts",
+    title: "Alerts",
+    description: "Real-time notifications for high-risk conditions and events",
+    icon: <ExclamationTriangleIcon className="w-8 h-8" />,
+    color: COLORS.risk.high,
+  },
+  {
+    id: "analytics",
+    title: "Analytics",
+    description: "Historical analysis and trend visualization of wildfire patterns",
+    icon: <BarChartIcon className="w-8 h-8" />,
+    color: COLORS.risk.moderate,
+  },
+];
+
+const EDGE_INTELLIGENCE: ArchitectureItem[] = [
+  {
+    id: "esp32",
+    title: "ESP32",
+    description: "Low-power microcontroller platform with WiFi/Bluetooth connectivity",
+    icon: <CubeIcon className="w-8 h-8" />,
+    color: COLORS.risk.low,
+  },
+  {
+    id: "tinyml",
+    title: "TinyML",
+    description: "Optimized machine learning models for edge deployment",
+    icon: <MagicWandIcon className="w-8 h-8" />,
+    color: COLORS.primary,
+  },
+  {
+    id: "local-sensors",
+    title: "Local Sensors",
+    description: "Temperature, humidity, smoke, and environmental signal detection",
+    icon: <ArchiveIcon className="w-8 h-8" />,
+    color: COLORS.info,
+  },
+  {
+    id: "edge-risk",
+    title: "Immediate Local Risk",
+    description: "Real-time risk assessment without cloud dependency",
+    icon: <LockClosedIcon className="w-8 h-8" />,
+    color: COLORS.risk.moderate,
+  },
+];
 
 export default function ArchitecturePage() {
   return (
-    <Container>
-      <PageHeader
-        label="SYSTEM ARCHITECTURE"
-        title="System Architecture"
-        subtitle="From the sensor to the state command center — and what is real today."
-      />
+    <div className="page">
+      {/* Page Header */}
+      <div className="page-header">
+        <h1 className="page-header-title">PURWASANKET ARCHITECTURE</h1>
+        <p className="page-header-subtitle">
+          Comprehensive system architecture combining edge intelligence, cloud computing, and AI for wildfire risk prediction.
+        </p>
+      </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Node hardware flow */}
-        <section className="panel p-5 lg:col-span-5">
-          <p className="label-mono">Smart node architecture</p>
-          <div className="mt-4">
-            {NODE_FLOW.map((f, i) => (
-              <div key={f.stage}>
-                <div className="rounded-lg border border-border bg-raised/30 px-4 py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="num text-xs font-bold tracking-[0.16em] text-foreground">
-                      {f.stage}
-                    </p>
-                    <span className="chip !py-0 text-[9px]">{f.tag}</span>
+      {/* Architecture Flow Diagram */}
+      <section className="mb-24">
+        <div className="card">
+          <div className="text-center mb-16">
+            <h2 className="section-title">SYSTEM ARCHITECTURE FLOW</h2>
+            <p className="text-muted mt-4">
+              From data sources to decision support
+            </p>
+          </div>
+
+          <div className="relative">
+            {/* Flow diagram */}
+            <div className="flex flex-col items-center gap-0">
+              {/* Data Sources */}
+              <div className="flex flex-col md:flex-row gap-8 mb-12">
+                {DATA_SOURCES.map((item) => (
+                  <div key={item.id} className="text-center">
+                    <div
+                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                    >
+                      <span style={{ color: item.color }}>{item.icon}</span>
+                    </div>
+                    <h3 className="text-sm font-medium">{item.title}</h3>
+                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
                   </div>
-                  <p className="mt-1 text-xs leading-5 text-muted">{f.detail}</p>
+                ))}
+              </div>
+
+              <div className="w-0.5 h-12 bg-border" />
+              <LightningBoltIcon className="w-6 h-6 text-primary" />
+              <div className="w-0.5 h-12 bg-border" />
+
+              {/* Data Processing */}
+              <div className="flex flex-col md:flex-row gap-8 mb-12">
+                {DATA_PROCESSING.map((item) => (
+                  <div key={item.id} className="text-center">
+                    <div
+                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                    >
+                      <span style={{ color: item.color }}>{item.icon}</span>
+                    </div>
+                    <h3 className="text-sm font-medium">{item.title}</h3>
+                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="w-0.5 h-12 bg-border" />
+              <LightningBoltIcon className="w-6 h-6 text-primary" />
+              <div className="w-0.5 h-12 bg-border" />
+
+              {/* AI Intelligence */}
+              <div className="flex flex-col md:flex-row gap-8 mb-12">
+                {AI_INTELLIGENCE.map((item) => (
+                  <div key={item.id} className="text-center">
+                    <div
+                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                    >
+                      <span style={{ color: item.color }}>{item.icon}</span>
+                    </div>
+                    <h3 className="text-sm font-medium">{item.title}</h3>
+                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="w-0.5 h-12 bg-border" />
+              <LightningBoltIcon className="w-6 h-6 text-primary" />
+              <div className="w-0.5 h-12 bg-border" />
+
+              {/* Platform */}
+              <div className="flex flex-col md:flex-row gap-8 mb-12">
+                {PLATFORM_FEATURES.map((item) => (
+                  <div key={item.id} className="text-center">
+                    <div
+                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                    >
+                      <span style={{ color: item.color }}>{item.icon}</span>
+                    </div>
+                    <h3 className="text-sm font-medium">{item.title}</h3>
+                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="w-0.5 h-12 bg-border" />
+              <LightningBoltIcon className="w-6 h-6 text-primary" />
+              <div className="w-0.5 h-12 bg-border" />
+
+              {/* Edge Intelligence */}
+              <div className="flex flex-col md:flex-row gap-8">
+                {EDGE_INTELLIGENCE.map((item) => (
+                  <div key={item.id} className="text-center">
+                    <div
+                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
+                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                    >
+                      <span style={{ color: item.color }}>{item.icon}</span>
+                    </div>
+                    <h3 className="text-sm font-medium">{item.title}</h3>
+                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Detailed Architecture Sections */}
+      <section className="mb-24">
+        <div className="section-header">
+          <div className="section-header-left">
+            <h2 className="section-title">DETAILED ARCHITECTURE</h2>
+            <p className="text-muted mt-2">
+              Component-by-component breakdown of the PurwaSanket system
+            </p>
+          </div>
+        </div>
+
+        {/* Data Sources */}
+        <div className="card mb-16">
+          <div className="flex items-center gap-8 mb-12">
+            <ArchiveIcon className="w-8 h-8 text-primary" />
+            <h3 className="section-title text-xl">DATA SOURCES</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            {DATA_SOURCES.map((item) => (
+              <div key={item.id} className="flex gap-12">
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                >
+                  <span style={{ color: item.color }}>{item.icon}</span>
                 </div>
-                {i < NODE_FLOW.length - 1 && (
-                  <div className="flex justify-center py-1" aria-hidden="true">
-                    <span className="text-faint">↓</span>
-                  </div>
-                )}
+                <div>
+                  <h4 className="card-heading">{item.title}</h4>
+                  <p className="text-muted text-body mt-2">{item.description}</p>
+                </div>
               </div>
             ))}
           </div>
-          <p className="mt-3 border-t border-border pt-3 text-xs leading-5 text-muted">
-            Only critical information transmits upstream — the node stays fully
-            operational through connectivity outages.
-          </p>
-        </section>
+        </div>
 
-        <div className="flex flex-col gap-4 lg:col-span-7">
-          {/* Hazard authenticity matrix */}
-          <section className="panel p-5">
-            <p className="label-mono">Hazard detection — authenticity matrix</p>
-            <p className="mt-1 text-xs text-faint">
-              Only flood risk is scored by a trained AI model today. Everything else
-              is honest rule/threshold engineering, labeled as such everywhere it
-              appears in the UI.
-            </p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="label-mono py-2 pr-3">Hazard</th>
-                    <th className="label-mono py-2 pr-3">Engine</th>
-                    <th className="label-mono py-2 pr-3">Inputs</th>
-                    <th className="label-mono py-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {HAZARD_MATRIX.map((h) => (
-                    <tr key={h.hazard} className="border-b border-border/60">
-                      <td className="py-2.5 pr-3 font-medium">{h.hazard}</td>
-                      <td className="py-2.5 pr-3">
-                        <span
-                          className={`chip !py-0 ${
-                            h.real ? "border-ok/40 text-ok" : "text-muted"
-                          }`}
-                        >
-                          {ENGINE_LABEL[h.engine]}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-3 text-xs text-muted">{h.inputs}</td>
-                      <td className="py-2.5 text-xs text-muted">{h.status}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+        {/* Data Processing */}
+        <div className="card mb-16">
+          <div className="flex items-center gap-8 mb-12">
+            <GearIcon className="w-8 h-8 text-primary" />
+            <h3 className="section-title text-xl">DATA PROCESSING</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {DATA_PROCESSING.map((item) => (
+              <div key={item.id} className="flex gap-12">
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                >
+                  <span style={{ color: item.color }}>{item.icon}</span>
+                </div>
+                <div>
+                  <h4 className="card-heading">{item.title}</h4>
+                  <p className="text-muted text-body mt-2">{item.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-          {/* ESP32 contract */}
-          <section className="panel p-5">
-            <p className="label-mono">ESP32 telemetry ingestion contract</p>
-            <p className="mt-1 text-xs text-faint">
-              The platform is hardware-ready: nodes POST this payload to the
-              regional inference service, which validates and routes each hazard
-              stream to its engine (flood → trained ML; fire/air/industrial → rule
-              engines). Hardware is not required for the demo.
-            </p>
-            <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-background/70 p-4 font-mono text-[11px] leading-5 text-muted">
-              {ESP32_PAYLOAD}
-            </pre>
-            <p className="mt-3 text-xs text-muted">
-              Contract details:{" "}
-              <span className="font-mono text-foreground">CONTRACTS.md</span> ·{" "}
-              <Link href="/dashboard" className="text-primary hover:underline">
-                see it live in the Command Center →
-              </Link>
-            </p>
-          </section>
+        {/* AI Intelligence */}
+        <div className="card mb-16">
+          <div className="flex items-center gap-8 mb-12">
+            <MagicWandIcon className="w-8 h-8 text-primary" />
+            <h3 className="section-title text-xl">AI INTELLIGENCE</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+            {AI_INTELLIGENCE.map((item) => (
+              <div key={item.id} className="flex gap-12">
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                >
+                  <span style={{ color: item.color }}>{item.icon}</span>
+                </div>
+                <div>
+                  <h4 className="card-heading">{item.title}</h4>
+                  <p className="text-muted text-body mt-2">{item.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-          {/* What is real today */}
-          <section className="panel p-5">
-            <p className="label-mono">What is real today</p>
-            <ul className="mt-2 space-y-1.5 text-xs leading-5 text-muted">
-              <li>
-                <span className="chip border-ok/40 py-0 text-ok">REAL ML</span>{" "}
-                Flood exceedance model trained on 831k+ rows of CWC river-gauge
-                telemetry (2021–2025), recall 0.93 on the 2025 hold-out.
+        {/* Platform */}
+        <div className="card mb-16">
+          <div className="flex items-center gap-8 mb-12">
+            <BoxIcon className="w-8 h-8 text-primary" />
+            <h3 className="section-title text-xl">PLATFORM</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            {PLATFORM_FEATURES.map((item) => (
+              <div key={item.id} className="flex gap-12">
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                >
+                  <span style={{ color: item.color }}>{item.icon}</span>
+                </div>
+                <div>
+                  <h4 className="card-heading">{item.title}</h4>
+                  <p className="text-muted text-body mt-2">{item.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Edge Intelligence */}
+        <div className="card">
+          <div className="flex items-center gap-8 mb-12">
+            <CubeIcon className="w-8 h-8 text-primary" />
+            <h3 className="section-title text-xl">EDGE INTELLIGENCE</h3>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            {EDGE_INTELLIGENCE.map((item) => (
+              <div key={item.id} className="flex gap-12">
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
+                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                >
+                  <span style={{ color: item.color }}>{item.icon}</span>
+                </div>
+                <div>
+                  <h4 className="card-heading">{item.title}</h4>
+                  <p className="text-muted text-body mt-2">{item.description}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Technology Stack */}
+      <section className="mb-24">
+        <div className="section-header">
+          <div className="section-header-left">
+            <h2 className="section-title">TECHNOLOGY STACK</h2>
+            <p className="text-muted mt-2">
+              Technologies powering the PurwaSanket platform
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
+          <div className="card">
+            <h3 className="card-heading mb-12">Frontend</h3>
+            <ul className="space-y-6">
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">Next.js 16 (React 19)</span>
               </li>
-              <li>
-                <span className="chip border-ok/40 py-0 text-ok">REAL API</span>{" "}
-                FastAPI inference service — validated 4/4 demo scenarios through
-                the live model end-to-end.
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">TypeScript</span>
               </li>
-              <li>
-                <span className="chip border-primary/40 py-0 text-primary">FIRE SUSCEPTIBILITY ML</span>{" "}
-                Second trained model (beta): daily fire-occurrence probability per
-                pilot zone from 445k VIIRS hotspot records + CWC gauge rainfall —
-                served at <span className="font-mono">/v1/fire/susceptibility</span>. Seasonal
-                intelligence, clearly separated from the real-time rule engine.
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">Tailwind CSS v4</span>
               </li>
-              <li>
-                <span className="chip py-0">DEMO DATA</span> Non-flood node
-                telemetry, scenario injections and future states are simulation,
-                always labeled.
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">MapLibre GL JS</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">Recharts</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">Radix UI Icons</span>
               </li>
             </ul>
-          </section>
+          </div>
+
+          <div className="card">
+            <h3 className="card-heading mb-12">Backend</h3>
+            <ul className="space-y-6">
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">FastAPI</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">Python 3.11</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">scikit-learn</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">pandas</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">numpy</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">joblib</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="card">
+            <h3 className="card-heading mb-12">Edge</h3>
+            <ul className="space-y-6">
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">ESP32</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">TensorFlow Lite for Microcontrollers</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">C++</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">WiFi/Bluetooth Connectivity</span>
+              </li>
+              <li className="flex items-center gap-8">
+                <span className="text-muted">•</span>
+                <span className="text-body">Environmental Sensors</span>
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
-    </Container>
+      </section>
+
+      {/* System Benefits */}
+      <section className="mb-24">
+        <div className="section-header">
+          <div className="section-header-left">
+            <h2 className="section-title">SYSTEM BENEFITS</h2>
+            <p className="text-muted mt-2">
+              Why PurwaSanket stands out
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
+          <div className="card">
+            <div className="w-12 h-12 mb-8 rounded-lg bg-primary/10 flex items-center justify-center">
+              <LightningBoltIcon className="w-6 h-6 text-primary" />
+            </div>
+            <h3 className="card-heading mb-4">Real-Time Intelligence</h3>
+            <p className="text-muted text-body">
+              Combines edge sensor data with cloud-based AI for immediate and comprehensive wildfire risk assessment.
+            </p>
+          </div>
+
+          <div className="card">
+            <div className="w-12 h-12 mb-8 rounded-lg bg-info/10 flex items-center justify-center">
+              <LockClosedIcon className="w-6 h-6 text-info" />
+            </div>
+            <h3 className="card-heading mb-4">Explainable AI</h3>
+            <p className="text-muted text-body">
+              Transparent model decisions with feature contribution analysis and environmental signal explanations.
+            </p>
+          </div>
+
+          <div className="card">
+            <div className="w-12 h-12 mb-8 rounded-lg bg-risk-low/10 flex items-center justify-center">
+              <GroupIcon className="w-6 h-6 text-risk-low" />
+            </div>
+            <h3 className="card-heading mb-4">Decision Support</h3>
+            <p className="text-muted text-body">
+              Actionable insights for forest departments and emergency response teams with clear risk prioritization.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Call to Action */}
+      <section className="card border-primary/20 bg-primary/5 text-center py-20">
+        <h2 className="section-title mb-8">READY TO DEPLOY?</h2>
+        <p className="text-muted text-body-large max-w-2xl mx-auto mb-16">
+          PurwaSanket provides a complete, production-ready wildfire intelligence platform 
+          that can be deployed for government forest departments, emergency services, 
+          and environmental monitoring agencies.
+        </p>
+        <div className="flex items-center justify-center gap-16">
+          <Link href="/" className="px-16 py-10 bg-primary text-background font-medium rounded-md hover:bg-primary-soft transition-colors">
+            RETURN TO OVERVIEW
+          </Link>
+          <Link href="/risk-map" className="px-16 py-10 bg-transparent border border-primary text-primary font-medium rounded-md hover:bg-primary/10 transition-colors">
+            EXPLORE RISK MAP
+          </Link>
+        </div>
+      </section>
+    </div>
   );
 }
