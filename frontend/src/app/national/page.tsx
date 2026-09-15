@@ -20,6 +20,12 @@ const STATUS_STYLE: Record<DeploymentStatus, string> = {
   FUTURE_DEPLOYMENT: "border-border bg-raised/40 text-muted",
 };
 
+const STATUS_DOT: Record<DeploymentStatus, string> = {
+  ACTIVE_PILOT: "dot-ok",
+  EXPANSION_READY: "dot-warn",
+  FUTURE_DEPLOYMENT: "dot-off",
+};
+
 // Simplified India outline (lng, lat) — illustrative only.
 const INDIA_OUTLINE: [number, number][] = [
   [68.2, 23.7], [69.3, 22.6], [70.0, 22.3], [70.7, 20.9], [72.2, 21.1],
@@ -109,6 +115,11 @@ const HIERARCHY = [
 export default function NationalPage() {
   return (
     <Container>
+      <div className="eyebrow">
+        <span className="dot dot-ok" />
+        NATIONAL DEPLOYMENT
+      </div>
+
       <PageHeader
         label="NATIONAL VIEW"
         title="National Environmental Intelligence Network"
@@ -132,6 +143,20 @@ export default function NationalPage() {
           <div className="mt-3">
             <IndiaMap />
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="chip">
+              <span className="dot dot-ok" />
+              Active pilot
+            </span>
+            <span className="chip">
+              <span className="dot dot-warn" />
+              Expansion ready
+            </span>
+            <span className="chip">
+              <span className="dot dot-off" />
+              Future deployment
+            </span>
+          </div>
         </section>
 
         <div className="flex flex-col gap-4 lg:col-span-7">
@@ -140,28 +165,34 @@ export default function NationalPage() {
             <div className="mt-3 space-y-2">
               <Link
                 href="/dashboard"
-                className={`flex items-center justify-between rounded-lg border px-4 py-3 transition-colors duration-200 hover:bg-raised/60 ${STATUS_STYLE.ACTIVE_PILOT}`}
+                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-colors duration-200 hover:bg-raised/60 ${STATUS_STYLE.ACTIVE_PILOT}`}
               >
-                <div>
-                  <p className="text-sm font-semibold">Jharkhand</p>
-                  <p className="text-xs text-muted">
-                    East Singhbhum pilot · real CWC-trained flood model · 6 nodes
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="dot dot-ok" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">Jharkhand</p>
+                    <p className="text-xs text-muted">
+                      East Singhbhum pilot · real CWC-trained flood model · 6 nodes
+                    </p>
+                  </div>
                 </div>
-                <span className="num text-[11px] font-bold tracking-[0.14em]">
+                <span className="num text-[11px] font-bold tracking-[0.14em] shrink-0">
                   {STATUS_LABEL.ACTIVE_PILOT} →
                 </span>
               </Link>
               {FUTURE_STATES.map((s) => (
                 <div
                   key={s.state}
-                  className={`flex items-center justify-between rounded-lg border px-4 py-3 ${STATUS_STYLE[s.status]}`}
+                  className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${STATUS_STYLE[s.status]}`}
                 >
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{s.state}</p>
-                    <p className="text-xs text-faint">{s.note}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={`dot ${STATUS_DOT[s.status]}`} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground">{s.state}</p>
+                      <p className="text-xs text-faint">{s.note}</p>
+                    </div>
                   </div>
-                  <span className="num text-[11px] tracking-[0.14em]">
+                  <span className="num text-[11px] tracking-[0.14em] shrink-0">
                     {STATUS_LABEL[s.status]}
                   </span>
                 </div>
@@ -171,19 +202,22 @@ export default function NationalPage() {
 
           <section className="panel p-5">
             <p className="label-mono">Network hierarchy</p>
-            <div className="mt-3 space-y-0">
+            <div className="mt-3">
               {HIERARCHY.map((h, i) => (
                 <div key={h.level} className="flex gap-3">
                   <div className="flex flex-col items-center">
-                    <span className={`num text-[10px] font-bold ${h.tone}`}>
+                    <span
+                      className={`num flex h-6 w-6 items-center justify-center rounded-full border-hairline bg-white/[0.04] text-[10px] font-bold ${h.tone}`}
+                    >
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     {i < HIERARCHY.length - 1 && (
-                      <span className="my-0.5 h-5 w-px bg-border" />
+                      <span className="my-1 w-px flex-1 bg-hairline" />
                     )}
                   </div>
-                  <div className="pb-3">
-                    <p className={`num text-xs font-bold tracking-[0.14em] ${h.tone}`}>
+                  <div className="pb-4">
+                    <p className={`flex items-center gap-2 num text-xs font-bold tracking-[0.14em] ${h.tone}`}>
+                      <span className={`dot ${i <= 1 ? "dot-ok" : "dot-warn"}`} />
                       {h.level}
                     </p>
                     <p className="text-xs text-muted">{h.detail}</p>
@@ -191,7 +225,7 @@ export default function NationalPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-2 border-t border-border pt-3 text-xs leading-5 text-muted">
+            <p className="mt-2 border-t border-hairline pt-3 text-xs leading-5 text-muted">
               <span className="font-medium text-foreground">
                 Validated at the state pilot level. Designed for national deployment.
               </span>{" "}
