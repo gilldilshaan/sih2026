@@ -1,6 +1,6 @@
 # 🌐 Environmental Intelligence Network
 
-> **Distributed Edge-AI infrastructure for real-time, multi-hazard environmental intelligence and early warning.**
+> **Distributed Edge-AI infrastructure for real-time, multi-hazard environmental intelligence and early warning and detection.**
 
 <div align="center">
 
