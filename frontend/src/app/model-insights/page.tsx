@@ -41,6 +41,7 @@ export default function ModelInsightsPage() {
     <div className="page">
       {/* Page Header */}
       <div className="page-header">
+        <div className="eyebrow"><span className="dot dot-ok" />MODEL INTELLIGENCE</div>
         <h1 className="page-header-title">AI MODEL INTELLIGENCE</h1>
         <p className="page-header-subtitle">
           Scientific validation and explainability of the PurwaSanket wildfire risk prediction model.
@@ -48,9 +49,10 @@ export default function ModelInsightsPage() {
       </div>
 
       {/* Model Performance Section */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />PERFORMANCE</div>
             <h2 className="section-title">MODEL PERFORMANCE</h2>
             <p className="text-muted mt-2">
               Validation metrics for the final selected model
@@ -58,58 +60,55 @@ export default function ModelInsightsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
-          <div className="card text-center">
-            <div className="mb-8">
-              <span className="label-mono text-sm">PR-AUC</span>
+        {/* Primary metrics - 3 large tiles */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            { label: "PR-AUC", value: MODEL_METRICS.prAuc, desc: "Precision-Recall Area Under Curve", accent: "#4ADE80" },
+            { label: "ROC-AUC", value: MODEL_METRICS.rocAuc, desc: "Receiver Operating Characteristic AUC", accent: "#10B981" },
+            { label: "F1 SCORE", value: MODEL_METRICS.f1Score, desc: "Harmonic mean of precision and recall", accent: "#3B82F6" },
+          ].map((m) => (
+            <div
+              key={m.label}
+              className="rounded-2xl border-hairline bg-white/[0.02] p-20 text-center relative overflow-hidden"
+              style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.035), 0 2px 6px rgba(6,10,9,0.45)' }}
+            >
+              <div
+                className="absolute inset-x-0 top-0 h-[2px]"
+                style={{ background: `linear-gradient(90deg, transparent, ${m.accent}40, transparent)` }}
+              />
+              <span className="label-mono text-faint">{m.label}</span>
+              <div className="num text-5xl font-bold mt-6 mb-4" style={{ color: m.accent }}>
+                {m.value.toFixed(4)}
+              </div>
+              <p className="text-muted text-sm">{m.desc}</p>
             </div>
-            <div className="num text-5xl mb-4">{MODEL_METRICS.prAuc.toFixed(4)}</div>
-            <p className="text-muted text-body">
-              Precision-Recall Area Under Curve
-            </p>
-          </div>
-          
-          <div className="card text-center">
-            <div className="mb-8">
-              <span className="label-mono text-sm">ROC-AUC</span>
-            </div>
-            <div className="num text-5xl mb-4">{MODEL_METRICS.rocAuc.toFixed(4)}</div>
-            <p className="text-muted text-body">
-              Receiver Operating Characteristic AUC
-            </p>
-          </div>
-          
-          <div className="card text-center">
-            <div className="mb-8">
-              <span className="label-mono text-sm">F1 SCORE</span>
-            </div>
-            <div className="num text-5xl mb-4">{MODEL_METRICS.f1Score.toFixed(4)}</div>
-            <p className="text-muted text-body">
-              Harmonic mean of precision and recall
-            </p>
-          </div>
+          ))}
         </div>
 
-        <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-16">
-          <div className="card text-center">
-            <div className="num text-3xl mb-2">{MODEL_METRICS.accuracy.toFixed(4)}</div>
-            <span className="label-mono text-sm">ACCURACY</span>
-          </div>
-          <div className="card text-center">
-            <div className="num text-3xl mb-2">{MODEL_METRICS.precision.toFixed(4)}</div>
-            <span className="label-mono text-sm">PRECISION</span>
-          </div>
-          <div className="card text-center">
-            <div className="num text-3xl mb-2">{MODEL_METRICS.recall.toFixed(4)}</div>
-            <span className="label-mono text-sm">RECALL</span>
-          </div>
+        {/* Secondary metrics - 3 compact tiles */}
+        <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            { label: "ACCURACY", value: MODEL_METRICS.accuracy },
+            { label: "PRECISION", value: MODEL_METRICS.precision },
+            { label: "RECALL", value: MODEL_METRICS.recall },
+          ].map((m) => (
+            <div
+              key={m.label}
+              className="rounded-2xl border-hairline bg-white/[0.02] p-16 text-center"
+              style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.035)' }}
+            >
+              <div className="num text-3xl font-bold mb-4">{m.value.toFixed(4)}</div>
+              <span className="label-mono text-faint">{m.label}</span>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Ablation Study Section */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-warn" />ABLATION</div>
             <h2 className="section-title">MODEL FEATURE STUDY</h2>
             <p className="text-muted mt-2">
               Ablation analysis showing the contribution of different feature groups
@@ -125,27 +124,27 @@ export default function ModelInsightsPage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-8 px-4 label-mono text-sm">FEATURE GROUP</th>
-                  <th className="text-left py-8 px-4 label-mono text-sm">PR-AUC</th>
-                  <th className="text-left py-8 px-4 label-mono text-sm">BEST MODEL</th>
+                <tr className="border-b border-hairline">
+                  <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">FEATURE GROUP</th>
+                  <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">PR-AUC</th>
+                  <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">BEST MODEL</th>
                 </tr>
               </thead>
               <tbody>
-                {ABLATION_STUDY.map((row, index) => (
+                {ABLATION_STUDY.map((row) => (
                   <tr 
                     key={row.name}
-                    className={`border-b border-border ${row.name === "Combined Model" ? "bg-primary/5" : ""}`}
+                    className={`border-b border-hairline/50 hover:bg-white/[0.03] transition-colors ${row.name === "Combined Model" ? "bg-primary/[0.04]" : ""}`}
                   >
-                    <td className="py-12 px-4">
-                      <div className="font-medium">{row.name}</div>
-                      <div className="text-muted text-sm mt-2">{row.features}</div>
+                    <td className="py-12 px-16">
+                      <div className="font-medium text-sm">{row.name}</div>
+                      <div className="text-muted text-xs mt-2 font-mono">{row.features}</div>
                     </td>
-                    <td className="py-12 px-4 num">{row.prAuc.toFixed(4)}</td>
-                    <td className="py-12 px-4">
+                    <td className="py-12 px-16 num text-sm">{row.prAuc.toFixed(4)}</td>
+                    <td className="py-12 px-16">
                       {row.name === "Combined Model" && (
-                        <span className="inline-flex items-center gap-4 px-8 py-2 bg-risk-low-bg text-risk-low rounded-full text-sm font-medium">
-                          <ArrowUpIcon className="w-4 h-4" />
+                        <span className="chip" style={{ backgroundColor: 'rgba(16,185,129,0.12)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)' }}>
+                          <ArrowUpIcon className="w-3 h-3" />
                           BEST MODEL
                         </span>
                       )}
@@ -157,20 +156,21 @@ export default function ModelInsightsPage() {
           </div>
         </div>
 
-        <div className="mt-16 card">
+        <div className="mt-5 rounded-2xl border-hairline bg-white/[0.02] p-20" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.035)' }}>
           <p className="body-text">
             <strong className="text-foreground">Key Finding:</strong> Recent precipitation history and seasonal patterns provide the strongest predictive contribution. ERA5 rainfall features significantly improved the model over calendar and spatial information alone.
           </p>
-          <p className="text-muted text-body mt-8">
+          <p className="text-muted text-sm mt-8">
             The ablation study demonstrates that combining multiple feature groups (calendar, spatial, ERA5 climate data, and terrain) results in the best predictive performance. This validates the approach of using comprehensive environmental intelligence for wildfire risk prediction.
           </p>
         </div>
       </section>
 
       {/* Feature Importance Section */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />SIGNALS</div>
             <h2 className="section-title">TOP MODEL SIGNALS</h2>
             <p className="text-muted mt-2">
               Feature importance analysis from the trained model
@@ -179,33 +179,37 @@ export default function ModelInsightsPage() {
         </div>
 
         <div className="card">
-          <div className="space-y-6">
-            {FEATURE_IMPORTANCE.map((feature, index) => (
+          <div className="space-y-8">
+            {FEATURE_IMPORTANCE.map((feature) => (
               <div key={feature.name} className="flex items-center gap-12">
-                <span className="label-mono w-48 text-left">{feature.name}</span>
-                <div className="flex-1 h-10 bg-raised rounded-md overflow-hidden">
+                <span className="label-mono w-52 text-left text-faint truncate">{feature.name}</span>
+                <div className="flex-1 h-8 bg-white/[0.06] rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-primary transition-all duration-500"
-                    style={{ width: `${feature.importance}%` }}
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${feature.importance}%`,
+                      background: `linear-gradient(90deg, rgba(74,222,128,0.6), rgba(16,185,129,0.8))`,
+                    }}
                   />
                 </div>
-                <span className="num w-12 text-right">{feature.importance}%</span>
-                <span className="text-muted text-meta hidden md:block">{feature.description}</span>
+                <span className="num text-xs font-semibold w-12 text-right text-muted">{feature.importance}%</span>
+                <span className="text-muted text-xs hidden md:block w-52 text-right">{feature.description}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="mt-12 text-muted text-meta">
+        <div className="mt-4 text-muted text-xs font-mono">
           Features are ranked by their contribution to the model's predictive power. 
           Higher values indicate stronger influence on the final risk prediction.
         </div>
       </section>
 
       {/* Model Pipeline Visualization */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />PIPELINE</div>
             <h2 className="section-title">MODEL PIPELINE</h2>
             <p className="text-muted mt-2">
               End-to-end workflow from data to decision support
@@ -214,89 +218,92 @@ export default function ModelInsightsPage() {
         </div>
 
         <div className="card">
+          {/* Row 1: Data inputs → Feature Engineering → ML Model */}
           <div className="grid grid-cols-1 md:grid-cols-5 gap-8 text-center">
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <ArchiveIcon className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <ArchiveIcon className="w-7 h-7 text-primary" />
               </div>
               <span className="label-mono text-sm">HISTORICAL FIRE DATA</span>
             </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-full h-0.5 bg-border" />
-              <ChevronRightIcon className="w-5 h-5 text-muted -rotate-90" />
+            <div className="hidden md:flex items-center justify-center relative">
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
             </div>
             
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <ArchiveIcon className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <ArchiveIcon className="w-7 h-7 text-primary" />
               </div>
               <span className="label-mono text-sm">ENVIRONMENTAL DATA</span>
             </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-full h-0.5 bg-border" />
-              <ChevronRightIcon className="w-5 h-5 text-muted -rotate-90" />
+            <div className="hidden md:flex items-center justify-center relative">
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
             </div>
             
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <ArchiveIcon className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <ArchiveIcon className="w-7 h-7 text-primary" />
               </div>
               <span className="label-mono text-sm">TERRAIN</span>
             </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-full h-0.5 bg-border" />
-              <ChevronRightIcon className="w-5 h-5 text-muted -rotate-90" />
+            <div className="hidden md:flex items-center justify-center relative">
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
             </div>
             
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <MagicWandIcon className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <MagicWandIcon className="w-7 h-7 text-primary" />
               </div>
               <span className="label-mono text-sm">FEATURE ENGINEERING</span>
             </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-full h-0.5 bg-border" />
-              <ChevronRightIcon className="w-5 h-5 text-muted -rotate-90" />
+            <div className="hidden md:flex items-center justify-center relative">
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
             </div>
             
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <MagicWandIcon className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center" style={{ boxShadow: '0 0 16px rgba(74,222,128,0.12)' }}>
+                <MagicWandIcon className="w-7 h-7 text-primary" />
               </div>
               <span className="label-mono text-sm">MACHINE LEARNING MODEL</span>
             </div>
           </div>
 
-          <div className="hidden md:flex items-center justify-center my-12">
-            <ChevronRightIcon className="w-6 h-6 text-muted -rotate-90" />
+          <div className="hidden md:flex items-center justify-center my-12 relative">
+            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-transparent via-white/25 to-transparent" />
+            <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
           </div>
 
+          {/* Row 2: Validation → Risk Probability → Decision Support */}
           <div className="grid grid-cols-1 md:grid-cols-5 gap-8 text-center">
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <BarChartIcon className="w-8 h-8 text-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <BarChartIcon className="w-7 h-7 text-primary" />
               </div>
               <span className="label-mono text-sm">VALIDATION</span>
             </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-full h-0.5 bg-border" />
-              <ChevronRightIcon className="w-5 h-5 text-muted -rotate-90" />
+            <div className="hidden md:flex items-center justify-center relative">
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
             </div>
             
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <div className="w-8 h-8 rounded-full bg-risk-high" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <div className="w-7 h-7 rounded-full" style={{ background: `linear-gradient(135deg, ${COLORS.risk.high}, ${COLORS.risk.critical})` }} />
               </div>
               <span className="label-mono text-sm">RISK PROBABILITY</span>
             </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-full h-0.5 bg-border" />
-              <ChevronRightIcon className="w-5 h-5 text-muted -rotate-90" />
+            <div className="hidden md:flex items-center justify-center relative">
+              <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+              <ChevronRightIcon className="w-5 h-5 text-faint -rotate-90 relative" />
             </div>
             
             <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                <div className="w-8 h-8 rounded-full bg-primary" />
+              <div className="w-16 h-16 rounded-2xl bg-white/[0.04] border border-hairline flex items-center justify-center" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)' }}>
+                <div className="w-7 h-7 rounded-full" style={{ background: `linear-gradient(135deg, ${COLORS.primary}, ${COLORS.primarySoft})` }} />
               </div>
               <span className="label-mono text-sm">DECISION SUPPORT</span>
             </div>
@@ -305,10 +312,13 @@ export default function ModelInsightsPage() {
       </section>
 
       {/* Scientific Credibility Note */}
-      <section className="card border-primary/20 bg-primary/5">
+      <section className="rounded-2xl border-hairline bg-white/[0.02] p-20" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.035), 0 2px 6px rgba(6,10,9,0.45)' }}>
         <div className="flex items-start gap-12">
-          <MagicWandIcon className="w-8 h-8 text-primary flex-shrink-0 mt-2" />
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0" style={{ boxShadow: '0 0 12px rgba(74,222,128,0.1)' }}>
+            <MagicWandIcon className="w-6 h-6 text-primary" />
+          </div>
           <div>
+            <div className="eyebrow"><span className="dot dot-ok" />CREDIBILITY</div>
             <h3 className="card-heading mb-8">SCIENTIFIC CREDIBILITY</h3>
             <p className="body-text">
               PurwaSanket's AI model has been rigorously validated using standard machine learning evaluation metrics. The model demonstrates strong performance on multiple evaluation criteria, including PR-AUC, ROC-AUC, and F1 score.

@@ -1,255 +1,249 @@
-import { RiskIndicator } from "@/components/shared/RiskIndicator";
-import { MetricCard } from "@/components/shared/MetricCard";
-import { InsightCard } from "@/components/shared/InsightCard";
-import { getRiskLevelConfig, RISK_LEVELS } from "@/lib/design-system/tokens";
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRightIcon, GlobeIcon, MagicWandIcon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
+import { Cross2Icon, ReloadIcon } from "@radix-ui/react-icons";
+import {
+  fetchAllOverviewData,
+  type FireSusceptibilityResponse,
+  type OverviewStation,
+} from "@/lib/api/overview";
+import { StationRiskMap, type OverviewSelection } from "@/components/overview/StationRiskMap";
+import { StationDrawer } from "@/components/overview/StationDrawer";
+import { MetricsStrip } from "@/components/overview/MetricsStrip";
+import { CurrentSituation } from "@/components/overview/SituationPanel";
+import { EngineStatusPanel } from "@/components/overview/EngineStatusPanel";
+import { FloodAssessment } from "@/components/overview/FloodAssessment";
+import { ActionPriorities } from "@/components/overview/ActionPriorities";
+import { CoverageGaps } from "@/components/overview/CoverageGaps";
+import { EdgePanel } from "@/components/overview/EdgePanel";
+import { SensorTrustPanel } from "@/components/overview/SensorTrustPanel";
+import { SystemHealth } from "@/components/overview/SystemHealth";
+import { ErrorState } from "@/components/shared/ErrorState";
+import { findNode } from "@/lib/geo/network";
 
-// Mock data for demonstration - will be replaced with real API data
-const MOCK_METRICS = {
-  highRiskAreas: 24,
-  highRiskTrend: 8, // +8% from previous period
-  activeAlerts: 7,
-  averageRiskIndex: 42,
-  observedFireEvents: 18,
-  edgeNodesOnline: 12,
-  totalEdgeNodes: 15,
-};
-
-const MOCK_PRIORITIES = [
-  {
-    rank: 1,
-    region: "District A / Region",
-    riskScore: 87,
-    primarySignal: "Low rainfall over previous 30 days",
-    href: "/risk-map",
-  },
-  {
-    rank: 2,
-    region: "District B / Forest Area",
-    riskScore: 78,
-    primarySignal: "High temperature and dry conditions",
-    href: "/risk-map",
-  },
-  {
-    rank: 3,
-    region: "District C / Agricultural Zone",
-    riskScore: 65,
-    primarySignal: "Seasonal high-risk period",
-    href: "/risk-map",
-  },
-];
-
-const MOCK_ENVIRONMENTAL_SIGNALS = [
-  { label: "Recent Rainfall", value: 85, max: 100 },
-  { label: "Seasonality", value: 72, max: 100 },
-  { label: "Temperature", value: 68, max: 100 },
-  { label: "Terrain", value: 45, max: 100 },
-];
+type OverviewData = Awaited<ReturnType<typeof fetchAllOverviewData>>;
 
 export default function OverviewPage() {
+  const [data, setData] = useState<OverviewData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<OverviewSelection | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetchAllOverviewData().then((d) => {
+      if (cancelled) return;
+      setData(d);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onRefresh = useCallback(() => {
+    setLoading(true);
+    fetchAllOverviewData().then((d) => {
+      setData(d);
+      setLoading(false);
+    });
+  }, []);
+
+  const selectedStation = useMemo<OverviewStation | undefined>(() => {
+    if (!selected || selected.kind !== "station") return undefined;
+    return data?.stations?.stations.find((s) => s.station_id === selected.id);
+  }, [selected, data]);
+
+  const selectedEdge = useMemo(() => {
+    if (!selected || selected.kind !== "edge") return undefined;
+    return findNode(selected.id);
+  }, [selected]);
+
+  const selectedFire = useMemo(
+    () => data?.fire ?? null,
+    [data],
+  );
+
   return (
-    <div className="page">
-      {/* Page Header */}
-      <div className="page-header">
-        <h1 className="page-header-title">WILDFIRE INTELLIGENCE COMMAND CENTER</h1>
-        <p className="page-header-subtitle">
-          Monitor environmental conditions, identify high-risk areas, and access AI-assisted wildfire risk insights.
+    <div className="page-container">
+      {/* ============ Command header ============ */}
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="mb-1.5 flex items-center gap-3">
+            <span className="dot dot-ok" />
+            <span className="label-mono text-faint">PURWASANKET · LIVE COMMAND</span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight" style={{ letterSpacing: "-0.02em" }}>
+            Operational Overview
+          </h1>
+        </div>
+        <p className="max-w-md text-xs leading-relaxed text-muted">
+          Live multi-hazard command view — flood, fire susceptibility, edge
+          telemetry and sensor trust, sourced from the operational API.
         </p>
-      </div>
+      </header>
 
-      {/* System Status Bar */}
-      <div className="mb-24">
-        <div className="card">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-12">
-              <div className="flex items-center gap-4">
-                <span className="system-status-dot" />
-                <span className="system-status-text">SYSTEM OPERATIONAL</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <span className="label-mono text-sm">LAST DATA UPDATE</span>
-                <span className="num text-sm">2 minutes ago</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-8">
-              <Link href="/risk-map" className="flex items-center gap-2 text-primary hover:text-primary-soft transition-colors">
-                <GlobeIcon className="w-4 h-4" />
-                <span className="text-sm font-medium">View Risk Map</span>
-              </Link>
-              <Link href="/prediction" className="flex items-center gap-2 text-primary hover:text-primary-soft transition-colors">
-                <MagicWandIcon className="w-4 h-4" />
-                <span className="text-sm font-medium">Run Prediction</span>
-              </Link>
-            </div>
-          </div>
+      {/* ============ Row 0: system + metrics ============ */}
+      {loading && !data ? (
+        <div className="panel mb-4 space-y-3 p-4">
+          <div className="skeleton skeleton-text w-2/3" />
+          <div className="skeleton skeleton-text w-1/2" />
+          <div className="skeleton skeleton-text w-1/2" />
+          <div className="skeleton h-20 w-full" />
         </div>
-      </div>
+      ) : (
+        <>
+          <MetricsStrip
+            stations={data?.health?.stations_registered ?? null}
+            modelStatus={
+              data?.health
+                ? { ready: data.health.inference_ready, version: data.health.model_version }
+                : null
+            }
+            stationsError={data?.healthError}
+            modelError={data?.healthError}
+            summary={data?.summary ?? null}
+            fetchedAt={data?.fetchedAt ?? 0}
+          />
 
-      {/* Overview Metrics Grid */}
-      <section className="mb-24">
-        <h2 className="section-title mb-16">Current Overview</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-16">
-          <MetricCard
-            value={MOCK_METRICS.highRiskAreas}
-            label="HIGH-RISK AREAS"
-            trend={MOCK_METRICS.highRiskTrend}
-            trendPositive={true}
-            unit=""
-          />
-          <MetricCard
-            value={MOCK_METRICS.activeAlerts}
-            label="ACTIVE ALERTS"
-            unit=""
-          />
-          <MetricCard
-            value={MOCK_METRICS.averageRiskIndex}
-            label="AVERAGE RISK INDEX"
-            subtitle={getRiskLevelConfig(MOCK_METRICS.averageRiskIndex).shortLabel}
-            unit="%"
-          />
-          <MetricCard
-            value={MOCK_METRICS.observedFireEvents}
-            label="OBSERVED FIRE EVENTS"
-            unit=""
-          />
-          <MetricCard
-            value={MOCK_METRICS.edgeNodesOnline}
-            label="EDGE NODES ONLINE"
-            subtitle={`${MOCK_METRICS.edgeNodesOnline} / ${MOCK_METRICS.totalEdgeNodes}`}
-            unit=""
-          />
-        </div>
-      </section>
+          {data?.healthError && !data?.health && (
+            <div className="mb-4">
+              <ErrorState message="Backend (/health) unreachable — overview shows partial data only." />
+            </div>
+          )}
+        </>
+      )}
 
-      {/* Main Map Section */}
-      <section className="mb-24">
-        <div className="card p-0 overflow-hidden">
-          <div className="h-[600px] bg-elevated-surface relative">
-            {/* Map placeholder - will be replaced with actual map component */}
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-surface to-elevated-surface">
-              <div className="text-center">
-                <div className="w-24 h-24 mx-auto mb-8 rounded-full border-2 border-dashed border-border flex items-center justify-center">
-                  <MapIcon className="w-12 h-12 text-muted" />
+      {/* ============ Row 1: map (65%) + command column ============ */}
+      <div className="grid grid-cols-12 gap-4 mb-4">
+        <div className="col-span-12 xl:col-span-8">
+          <div className="relative h-full">
+            <StationRiskMap
+              stations={data?.stations?.stations ?? []}
+              fire={selectedFire}
+              selected={selected}
+              onSelect={setSelected}
+            />
+            {selectedStation && (
+              <StationDrawer
+                station={selectedStation}
+                onClose={() => setSelected(null)}
+              />
+            )}
+            {selectedEdge && !selectedStation && (
+              <div className="ov-drawer">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="label-mono">SELECTED EDGE NODE</div>
+                    <div className="ov-drawer-title num">{selectedEdge.nodeId}</div>
+                  </div>
+                  <button
+                    className="ov-drawer-close"
+                    onClick={() => setSelected(null)}
+                    aria-label="Close edge details"
+                  >
+                    <Cross2Icon className="w-4 h-4" />
+                  </button>
                 </div>
-                <p className="text-muted text-body">Interactive Risk Map</p>
-                <p className="text-faint text-meta mt-2">Visualize wildfire risk zones, historical fires, and edge sensor locations</p>
-                <Link href="/risk-map" className="inline-flex items-center gap-2 mt-8 px-6 py-2 bg-primary text-background font-medium rounded-md hover:bg-primary-soft transition-colors">
-                  <MapIcon className="w-4 h-4" />
-                  <span>Open Full Map</span>
-                </Link>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="chip text-primary border-primary/30">EDGE NODE</span>
+                  <span className="chip text-faint border-border">{selectedEdge.engine}</span>
+                </div>
+                <div className="mt-4">
+                  {[
+                    ["NAME", selectedEdge.name],
+                    ["HAZARD", selectedEdge.kind],
+                    ["DISTRICT", selectedEdge.district],
+                    ["ZONE", selectedEdge.zone],
+                    ["LATITUDE", selectedEdge.lat.toFixed(4)],
+                    ["LONGITUDE", selectedEdge.lng.toFixed(4)],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="flex items-center justify-between gap-4 py-1.5"
+                    >
+                      <span className="label-mono">{label}</span>
+                      <span className="num text-foreground text-sm">{value}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 rounded-lg border border-border bg-elevated-surface p-3">
+                  <div className="label-mono mb-1">TELEMETRY</div>
+                  <p className="text-xs text-muted leading-relaxed">
+                    Registered and online. No sensor frames received yet — awaiting
+                    the first ingest frame via POST /v1/ingest/telemetry.
+                  </p>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            )}
 
-      {/* Current Priorities Section */}
-      <section className="mb-24">
-        <div className="section-header">
-          <div className="section-header-left">
-            <h2 className="section-title">CURRENT PRIORITIES</h2>
-            <p className="text-muted mt-2">Areas requiring immediate attention based on AI risk assessment</p>
-          </div>
-          <Link href="/alerts" className="flex items-center gap-2 text-primary hover:text-primary-soft transition-colors">
-            <span className="text-sm font-medium">View All Alerts</span>
-            <ChevronRightIcon className="w-4 h-4" />
-          </Link>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
-          {MOCK_PRIORITIES.map((priority, index) => (
-            <div key={index} className="card">
-              <div className="flex items-start justify-between mb-8">
-                <RiskIndicator score={priority.riskScore} size="medium" />
-                <span className="label-mono text-sm">PRIORITY #{priority.rank}</span>
-              </div>
-              <h3 className="card-heading mb-4">{priority.region}</h3>
-              <p className="text-muted text-body mb-8">
-                Risk Score: <span className="num text-body-large">{priority.riskScore}%</span>
-              </p>
-              <div className="flex items-center justify-between">
-                <span className="text-muted text-sm">{priority.primarySignal}</span>
-                <Link href={priority.href} className="text-primary text-sm font-medium hover:text-primary-soft transition-colors">
-                  View Analysis
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Environmental Signals Section */}
-      <section className="mb-24">
-        <div className="section-header">
-          <div className="section-header-left">
-            <h2 className="section-title">ENVIRONMENTAL SIGNALS</h2>
-            <p className="text-muted mt-2">Model Feature Contribution</p>
-          </div>
-        </div>
-        
-        <div className="card">
-          <div className="space-y-6">
-            {MOCK_ENVIRONMENTAL_SIGNALS.map((signal, index) => (
-              <div key={index} className="flex items-center gap-8">
-                <span className="label-mono w-48 text-left">{signal.label}</span>
-                <div className="flex-1 h-8 bg-raised rounded-md overflow-hidden">
-                  <div
-                    className="h-full bg-primary transition-all duration-500"
-                    style={{ width: `${signal.value}%` }}
+            {data?.stationsError && !data?.stations && (
+              <div className="ov-map-loading">
+                <div className="panel p-4">
+                  <ErrorState
+                    message="Station registry unreachable — map unavailable."
+                    onRetry={onRefresh}
+                    retryLabel="RETRY"
                   />
                 </div>
-                <span className="num w-12 text-right">{signal.value}%</span>
               </div>
-            ))}
+            )}
           </div>
-          <p className="text-muted text-meta mt-8">
-            These indicators describe patterns associated with the model's prediction and should not be interpreted as direct causal relationships.
-          </p>
         </div>
-      </section>
 
-      {/* Quick Actions Section */}
-      <section className="mb-24">
-        <h2 className="section-title mb-16">Quick Actions</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
-          <Link href="/risk-map" className="card group hover:border-primary transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-risk-low-bg flex items-center justify-center group-hover:bg-risk-low transition-colors">
-                <GlobeIcon className="w-6 h-6 text-risk-low" />
-              </div>
-              <div>
-                <h3 className="card-heading">View Risk Map</h3>
-                <p className="text-muted text-body mt-2">Explore geographic wildfire risk distribution</p>
-              </div>
-            </div>
+        {/* Right command column */}
+        <div className="col-span-12 xl:col-span-4 space-y-4">
+          <CurrentSituation fire={data?.fire ?? null} flood={null} />
+          <FloodAssessment
+            health={data?.health ?? null}
+            flood={null}
+            stationCount={data?.stations?.stations.filter((s) => s.label_trained).length ?? 0}
+          />
+          <SensorTrustPanel data={data?.trust ?? null} error={data?.trustError ?? null} />
+        </div>
+      </div>
+
+      {/* ============ Row 2: engines + edge ============ */}
+      <div className="grid grid-cols-12 gap-4 mb-4">
+        <div className="col-span-12 xl:col-span-6">
+          <EngineStatusPanel health={data?.health ?? null} error={data?.healthError} />
+        </div>
+        <div className="col-span-12 xl:col-span-6">
+          <EdgePanel />
+        </div>
+      </div>
+
+      {/* ============ Row 3: priorities + coverage gaps ============ */}
+      <div className="grid grid-cols-12 gap-4 mb-6">
+        <div className="col-span-12 xl:col-span-5">
+          <ActionPriorities data={data?.priorities ?? null} error={data?.prioritiesError ?? null} />
+        </div>
+        <div className="col-span-12 xl:col-span-7">
+          <CoverageGaps data={data?.blindSpots ?? null} error={data?.blindSpotsError ?? null} />
+        </div>
+      </div>
+
+      {/* ============ Row 4: system health + quick actions ============ */}
+      <SystemHealth health={data?.health ?? null} error={data?.healthError ?? null} />
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/risk-map" className="btn btn-ghost text-xs">
+            VIEW RISK MAP
           </Link>
-          
-          <Link href="/prediction" className="card group hover:border-primary transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-info-bg flex items-center justify-center group-hover:bg-info transition-colors">
-                <MagicWandIcon className="w-6 h-6 text-info" />
-              </div>
-              <div>
-                <h3 className="card-heading">Run AI Prediction</h3>
-                <p className="text-muted text-body mt-2">Generate wildfire risk estimate for a location</p>
-              </div>
-            </div>
+          <Link href="/prediction" className="btn btn-ghost text-xs">
+            RUN PREDICTION
           </Link>
-          
-          <Link href="/alerts" className="card group hover:border-primary transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-risk-high-bg flex items-center justify-center group-hover:bg-risk-high transition-colors">
-                <ExclamationTriangleIcon className="w-6 h-6 text-risk-high" />
-              </div>
-              <div>
-                <h3 className="card-heading">View Alerts</h3>
-                <p className="text-muted text-body mt-2">Monitor active wildfire risk alerts</p>
-              </div>
-            </div>
+          <Link href="/edge-intelligence" className="btn btn-ghost text-xs">
+            EDGE NETWORK
           </Link>
         </div>
-      </section>
+        <button onClick={onRefresh} className="btn btn-ghost text-xs" disabled={loading}>
+          <ReloadIcon className="w-3.5 h-3.5" />
+          {loading ? "REFRESHING…" : "REFRESH DATA"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CubeIcon, ExclamationTriangleIcon, ClockIcon, CheckCircledIcon, Cross2Icon, MagicWandIcon, BoxIcon, LightningBoltIcon } from "@radix-ui/react-icons";
+import { CubeIcon, ExclamationTriangleIcon, ClockIcon, CheckCircledIcon, Cross2Icon, MagicWandIcon, BoxIcon, LightningBoltIcon, ArrowUpIcon } from "@radix-ui/react-icons";
 import { COLORS } from "@/lib/design-system/tokens";
 
 // Mock edge node data

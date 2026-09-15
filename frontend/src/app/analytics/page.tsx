@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarIcon, DrawingPinIcon, ArrowUpIcon, ArrowDownIcon, BarChartIcon, ChevronRightIcon } from "@radix-ui/react-icons";
+import { RiskIndicator } from "@/components/shared/RiskIndicator";
 import { COLORS, CHART_COLORS } from "@/lib/design-system/tokens";
 
 // Mock data types
@@ -76,52 +77,60 @@ const SEVERITY_COLORS: Record<'low' | 'moderate' | 'high' | 'critical', string> 
   critical: COLORS.risk.critical,
 };
 
-// Simple line chart component
-function LineChart({ data, height = 300 }: { data: { label: string; value: number }[]; height?: number }) {
+// Premium line chart with area fill + gridlines
+function LineChart({ data, height = 300, color = CHART_COLORS[0] }: { data: { label: string; value: number }[]; height?: number; color?: string }) {
   const maxValue = Math.max(...data.map(d => d.value), 100);
-  
+  const gradId = `area-${color.replace('#', '')}`;
+
+  const points = data.map((d, i) => {
+    const x = (i / (data.length - 1)) * 950 + 25;
+    const y = height - ((d.value / maxValue) * (height - 40)) - 20;
+    return { x, y };
+  });
+
+  const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x},${p.y}`).join(' ');
+  const areaPath = `${linePath} L${points[points.length - 1].x},${height - 20} L${points[0].x},${height - 20} Z`;
+
   return (
     <div className="w-full" style={{ height }}>
       <svg viewBox={`0 0 1000 ${height}`} className="w-full h-full">
-        {/* Grid lines */}
         <defs>
-          <pattern id="grid" width="100" height="50" patternUnits="userSpaceOnUse">
-            <path d="M 100 0 L 0 0 0 50" fill="none" stroke="#24332D" strokeWidth="1" opacity="0.3" />
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.20" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+          </linearGradient>
+          <pattern id="grid-line" width="100" height="50" patternUnits="userSpaceOnUse">
+            <path d="M 100 0 L 0 0 0 50" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#grid)" />
-        
-        {/* Chart line */}
-        <polyline
+        <rect width="100%" height="100%" fill="url(#grid-line)" />
+
+        {/* Area fill */}
+        <path d={areaPath} fill={`url(#${gradId})`} />
+
+        {/* Line */}
+        <path
+          d={linePath}
           fill="none"
-          stroke={CHART_COLORS[0]}
-          strokeWidth="3"
-          points={data.map((d, i) => {
-            const x = (i / (data.length - 1)) * 950 + 25;
-            const y = height - ((d.value / maxValue) * (height - 40)) - 20;
-            return `${x},${y}`;
-          }).join(" ")}
+          stroke={color}
+          strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        
+
         {/* Data points */}
-        {data.map((d, i) => {
-          const x = (i / (data.length - 1)) * 950 + 25;
-          const y = height - ((d.value / maxValue) * (height - 40)) - 20;
-          return (
-            <circle
-              key={i}
-              cx={x}
-              cy={y}
-              r="6"
-              fill={CHART_COLORS[0]}
-              stroke="#0B1210"
-              strokeWidth="2"
-            />
-          );
-        })}
-        
+        {points.map((p, i) => (
+          <circle
+            key={i}
+            cx={p.x}
+            cy={p.y}
+            r="5"
+            fill={color}
+            stroke="#0B1210"
+            strokeWidth="2"
+          />
+        ))}
+
         {/* X-axis labels */}
         {data.map((d, i) => {
           const x = (i / (data.length - 1)) * 950 + 25;
@@ -131,7 +140,10 @@ function LineChart({ data, height = 300 }: { data: { label: string; value: numbe
               x={x}
               y={height - 5}
               textAnchor="middle"
-              className="text-xs fill-muted"
+              className="text-xs"
+              fill="#6B7280"
+              fontSize="11"
+              fontFamily="var(--font-mono)"
             >
               {d.label}
             </text>
@@ -142,28 +154,29 @@ function LineChart({ data, height = 300 }: { data: { label: string; value: numbe
   );
 }
 
-// Bar chart component
-function BarChart({ data, height = 300 }: { data: { label: string; value: number }[]; height?: number }) {
+// Premium bar chart with rounded bars + value labels
+function BarChart({ data, height = 300, colors }: { data: { label: string; value: number }[]; height?: number; colors?: string[] }) {
   const maxValue = Math.max(...data.map(d => d.value), 100);
-  
+  const barColors = colors || CHART_COLORS;
+
   return (
     <div className="w-full" style={{ height }}>
       <svg viewBox={`0 0 1000 ${height}`} className="w-full h-full">
-        {/* Grid lines */}
         <defs>
-          <pattern id="grid" width="100" height="50" patternUnits="userSpaceOnUse">
-            <path d="M 100 0 L 0 0 0 50" fill="none" stroke="#24332D" strokeWidth="1" opacity="0.3" />
+          <pattern id="grid-line-bar" width="100" height="50" patternUnits="userSpaceOnUse">
+            <path d="M 100 0 L 0 0 0 50" fill="none" stroke="rgba(255,255,255,0.04)" strokeWidth="1" />
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#grid)" />
-        
+        <rect width="100%" height="100%" fill="url(#grid-line-bar)" />
+
         {/* Bars */}
         {data.map((d, i) => {
           const barWidth = 800 / data.length;
           const barHeight = (d.value / maxValue) * (height - 60);
           const x = 100 + i * barWidth;
           const y = height - barHeight - 40;
-          
+          const c = barColors[i % barColors.length];
+
           return (
             <g key={i}>
               <rect
@@ -171,14 +184,18 @@ function BarChart({ data, height = 300 }: { data: { label: string; value: number
                 y={y}
                 width={barWidth - 10}
                 height={barHeight}
-                fill={CHART_COLORS[i % CHART_COLORS.length]}
+                fill={c}
+                fillOpacity="0.85"
                 rx="4"
               />
               <text
                 x={x + (barWidth - 10) / 2}
                 y={y - 5}
                 textAnchor="middle"
-                className="text-xs fill-foreground"
+                fill="#F3F6F4"
+                fontSize="11"
+                fontFamily="var(--font-mono)"
+                fontWeight="600"
               >
                 {d.value}
               </text>
@@ -186,7 +203,9 @@ function BarChart({ data, height = 300 }: { data: { label: string; value: number
                 x={x + (barWidth - 10) / 2}
                 y={height - 20}
                 textAnchor="middle"
-                className="text-xs fill-muted"
+                fill="#6B7280"
+                fontSize="11"
+                fontFamily="var(--font-mono)"
                 transform={`rotate(-45, ${x + (barWidth - 10) / 2}, ${height - 20})`}
               >
                 {d.label}
@@ -208,6 +227,7 @@ export default function AnalyticsPage() {
     <div className="page">
       {/* Page Header */}
       <div className="page-header">
+        <div className="eyebrow"><span className="dot dot-ok" />ANALYTICS CENTER</div>
         <h1 className="page-header-title">ENVIRONMENTAL & FIRE ANALYTICS</h1>
         <p className="page-header-subtitle">
           Explore historical wildfire patterns and environmental indicators.
@@ -215,66 +235,63 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="mb-24">
-        <div className="card">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-            <div className="space-y-4">
-              <label className="label-mono text-sm">DATE RANGE</label>
-              <select
-                value={dateRange}
-                onChange={(e) => setDateRange(e.target.value as "1m" | "3m" | "6m" | "1y" | "all")}
-                className="w-full p-10 border border-border rounded-md bg-elevated-surface text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-              >
-                <option value="1m">Last 1 Month</option>
-                <option value="3m">Last 3 Months</option>
-                <option value="6m">Last 6 Months</option>
-                <option value="1y">Last 1 Year</option>
-                <option value="all">All Time</option>
-              </select>
-            </div>
-            
-            <div className="space-y-4">
-              <label className="label-mono text-sm">REGION</label>
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                className="w-full p-10 border border-border rounded-md bg-elevated-surface text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-              >
-                <option value="all">All Regions</option>
-                <option value="district-a">District A</option>
-                <option value="district-b">District B</option>
-                <option value="district-c">District C</option>
-              </select>
-            </div>
-            
-            <div className="space-y-4">
-              <label className="label-mono text-sm">RISK LEVEL</label>
-              <select
-                value={riskLevel}
-                onChange={(e) => setRiskLevel(e.target.value)}
-                className="w-full p-10 border border-border rounded-md bg-elevated-surface text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
-              >
-                <option value="all">All Levels</option>
-                <option value="critical">Critical</option>
-                <option value="high">High</option>
-                <option value="moderate">Moderate</option>
-                <option value="low">Low</option>
-              </select>
-            </div>
-            
-            <div className="flex items-end">
-              <button className="w-full p-10 bg-primary text-primary-text font-medium rounded-md hover:bg-primary-soft transition-colors">
-                APPLY FILTERS
-              </button>
-            </div>
+      <div className="mb-6">
+        <div className="rounded-2xl border-hairline bg-white/[0.02] p-3 flex gap-3 flex-wrap items-end" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.035)' }}>
+          <div className="flex-1 min-w-[160px]">
+            <label className="label-mono text-faint mb-4 block">DATE RANGE</label>
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value as "1m" | "3m" | "6m" | "1y" | "all")}
+              className="w-full px-8 py-6 border border-hairline rounded-xl bg-white/[0.03] text-foreground text-sm font-mono focus:outline-none focus:border-primary/50 transition-colors appearance-none cursor-pointer"
+            >
+              <option value="1m">Last 1 Month</option>
+              <option value="3m">Last 3 Months</option>
+              <option value="6m">Last 6 Months</option>
+              <option value="1y">Last 1 Year</option>
+              <option value="all">All Time</option>
+            </select>
           </div>
+          
+          <div className="flex-1 min-w-[160px]">
+            <label className="label-mono text-faint mb-4 block">REGION</label>
+            <select
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              className="w-full px-8 py-6 border border-hairline rounded-xl bg-white/[0.03] text-foreground text-sm font-mono focus:outline-none focus:border-primary/50 transition-colors appearance-none cursor-pointer"
+            >
+              <option value="all">All Regions</option>
+              <option value="district-a">District A</option>
+              <option value="district-b">District B</option>
+              <option value="district-c">District C</option>
+            </select>
+          </div>
+          
+          <div className="flex-1 min-w-[160px]">
+            <label className="label-mono text-faint mb-4 block">RISK LEVEL</label>
+            <select
+              value={riskLevel}
+              onChange={(e) => setRiskLevel(e.target.value)}
+              className="w-full px-8 py-6 border border-hairline rounded-xl bg-white/[0.03] text-foreground text-sm font-mono focus:outline-none focus:border-primary/50 transition-colors appearance-none cursor-pointer"
+            >
+              <option value="all">All Levels</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="moderate">Moderate</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          
+          <button className="btn btn-primary whitespace-nowrap">
+            APPLY FILTERS
+          </button>
         </div>
       </div>
 
       {/* Wildfire Activity Over Time */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-crit" />SEASONALITY</div>
             <h2 className="section-title">WILDFIRE ACTIVITY OVER TIME</h2>
             <p className="text-muted mt-2">
               Historical fire events compared with predicted risk averages
@@ -283,14 +300,14 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="card">
-          <div className="mb-16">
+          <div className="mb-12">
             <div className="flex items-center gap-16">
               <div className="flex items-center gap-4">
-                <div className="w-4 h-4 rounded-full bg-risk-critical" />
+                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: CHART_COLORS[2] }} />
                 <span className="label-mono text-sm">OBSERVED FIRES</span>
               </div>
               <div className="flex items-center gap-4">
-                <div className="w-4 h-4 rounded-full bg-primary" />
+                <div className="w-3 h-3 rounded-full" style={{ backgroundColor: CHART_COLORS[0] }} />
                 <span className="label-mono text-sm">PREDICTED RISK AVERAGE</span>
               </div>
             </div>
@@ -300,15 +317,17 @@ export default function AnalyticsPage() {
             <LineChart
               data={SEASONAL_DATA.map(d => ({ label: d.month, value: d.fireEvents }))}
               height={320}
+              color={CHART_COLORS[2]}
             />
           </div>
         </div>
       </section>
 
       {/* Seasonality Analysis */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-warn" />TRENDS</div>
             <h2 className="section-title">SEASONALITY ANALYSIS</h2>
             <p className="text-muted mt-2">
               Monthly wildfire occurrence and average risk patterns
@@ -316,7 +335,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="card">
             <h3 className="card-heading mb-12">MONTHLY FIRE OCCURRENCE</h3>
             <div className="h-64">
@@ -333,6 +352,7 @@ export default function AnalyticsPage() {
               <LineChart
                 data={SEASONAL_DATA.map(d => ({ label: d.month, value: d.avgRisk }))}
                 height={256}
+                color={CHART_COLORS[0]}
               />
             </div>
           </div>
@@ -340,9 +360,10 @@ export default function AnalyticsPage() {
       </section>
 
       {/* Environmental Conditions */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />ENVIRONMENT</div>
             <h2 className="section-title">ENVIRONMENTAL CONDITIONS</h2>
             <p className="text-muted mt-2">
               Historical trends for key environmental indicators
@@ -350,7 +371,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="card">
             <div className="flex items-center gap-8 mb-12">
               <div className="w-10 h-10 rounded-full bg-info-bg flex items-center justify-center">
@@ -368,9 +389,10 @@ export default function AnalyticsPage() {
                   value: d.rainfall 
                 }))}
                 height={192}
+                color={CHART_COLORS[4]}
               />
             </div>
-            <div className="mt-12 pt-12 border-t border-border">
+            <div className="mt-12 pt-12 border-t border-hairline">
               <div className="flex items-center gap-4">
                 <ArrowDownIcon className="w-4 h-4 text-risk-low" />
                 <span className="text-sm">Decreasing trend in recent months</span>
@@ -395,9 +417,10 @@ export default function AnalyticsPage() {
                   value: d.temperature 
                 }))}
                 height={192}
+                color={CHART_COLORS[2]}
               />
             </div>
-            <div className="mt-12 pt-12 border-t border-border">
+            <div className="mt-12 pt-12 border-t border-hairline">
               <div className="flex items-center gap-4">
                 <ArrowUpIcon className="w-4 h-4 text-risk-high" />
                 <span className="text-sm">Increasing trend in recent months</span>
@@ -422,9 +445,10 @@ export default function AnalyticsPage() {
                   value: Math.round((30 - d.rainfall) * 1.5) // Simulated dry spell index
                 }))}
                 height={192}
+                colors={[CHART_COLORS[1]]}
               />
             </div>
-            <div className="mt-12 pt-12 border-t border-border">
+            <div className="mt-12 pt-12 border-t border-hairline">
               <div className="flex items-center gap-4">
                 <ArrowUpIcon className="w-4 h-4 text-risk-high" />
                 <span className="text-sm">Increasing dry conditions</span>
@@ -435,9 +459,10 @@ export default function AnalyticsPage() {
       </section>
 
       {/* Geographic Patterns */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-high" />GEOGRAPHIC</div>
             <h2 className="section-title">GEOGRAPHIC PATTERNS</h2>
             <p className="text-muted mt-2">
               Top high-risk regions based on historical data
@@ -449,7 +474,7 @@ export default function AnalyticsPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="card">
             <h3 className="card-heading mb-12">TOP HIGH-RISK REGIONS</h3>
             <div className="space-y-8">
@@ -458,7 +483,7 @@ export default function AnalyticsPage() {
                 .map((region, index) => (
                   <div
                     key={region.region}
-                    className="flex items-center gap-12 p-12 rounded-md hover:bg-raised transition-colors cursor-pointer"
+                    className="flex items-center gap-12 p-12 rounded-xl hover:bg-white/[0.03] transition-colors cursor-pointer border border-transparent hover:border-hairline"
                   >
                     <span className="num text-2xl font-bold">{index + 1}</span>
                     <div className="flex-1">
@@ -492,9 +517,10 @@ export default function AnalyticsPage() {
       </section>
 
       {/* Recent Fire Events Table */}
-      <section className="mb-24">
+      <section className="mb-6">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-crit" />INCIDENTS</div>
             <h2 className="section-title">RECENT FIRE EVENTS</h2>
             <p className="text-muted mt-2">
               Historical wildfire incidents with severity classification
@@ -505,24 +531,24 @@ export default function AnalyticsPage() {
         <div className="card p-0 overflow-hidden">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border">
-                <th className="text-left py-8 px-4 label-mono text-sm">DATE</th>
-                <th className="text-left py-8 px-4 label-mono text-sm">REGION</th>
-                <th className="text-left py-8 px-4 label-mono text-sm">SEVERITY</th>
-                <th className="text-left py-8 px-4 label-mono text-sm">SIZE</th>
-                <th className="text-left py-8 px-4 label-mono text-sm">EVENT ID</th>
+              <tr className="border-b border-hairline">
+                <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">DATE</th>
+                <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">REGION</th>
+                <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">SEVERITY</th>
+                <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">SIZE</th>
+                <th className="text-left py-10 px-16 label-mono text-faint uppercase text-[10px] tracking-wider">EVENT ID</th>
               </tr>
             </thead>
             <tbody>
               {MOCK_FIRE_EVENTS
                 .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
                 .map((event) => (
-                  <tr key={event.id} className="border-b border-border hover:bg-raised transition-colors">
-                    <td className="py-12 px-4 num">{event.date}</td>
-                    <td className="py-12 px-4 text-body">{event.region}</td>
-                    <td className="py-12 px-4">
+                  <tr key={event.id} className="border-b border-hairline/50 hover:bg-white/[0.03] transition-colors">
+                    <td className="py-12 px-16 num text-sm">{event.date}</td>
+                    <td className="py-12 px-16 text-body">{event.region}</td>
+                    <td className="py-12 px-16">
                       <span
-                        className="inline-flex items-center gap-2 px-6 py-2 rounded-full text-xs font-medium"
+                        className="inline-flex items-center gap-2 px-8 py-3 rounded-full text-[11px] font-semibold font-mono tracking-wider"
                         style={{
                           backgroundColor: SEVERITY_COLORS[event.severity] + '1A',
                           border: `1px solid ${SEVERITY_COLORS[event.severity]}33`,
@@ -532,8 +558,8 @@ export default function AnalyticsPage() {
                         {event.severity.toUpperCase()}
                       </span>
                     </td>
-                    <td className="py-12 px-4 num">{event.size} ha</td>
-                    <td className="py-12 px-4 num">{event.id}</td>
+                    <td className="py-12 px-16 num text-sm">{event.size} ha</td>
+                    <td className="py-12 px-16 num text-sm">{event.id}</td>
                   </tr>
                 ))}
             </tbody>

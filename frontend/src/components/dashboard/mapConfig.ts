@@ -10,7 +10,7 @@ export const OSM_ATTRIBUTION = "&copy; OpenStreetMap contributors";
 export const EOX_ATTRIBUTION =
   "Sentinel-2 cloudless by EOX IT Services (contains modified Copernicus Sentinel data)";
 
-export type MapMode = "satellite" | "dark" | "terrain";
+export type MapMode = "satellite" | "dark" | "terrain" | "local";
 
 const SATELLITE_TILES = [
   // Esri World Imagery — realistic global satellite basemap.
@@ -28,6 +28,12 @@ const LABELS_TILES = [
 ];
 
 const DARK_TILES = ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"];
+
+// Keyless, free dark-friendly fallbacks if tile.openstreetmap.org is
+// unreachable from the operator's network.
+const DARK_FALLBACK_TILES = [
+  "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg",
+];
 
 // Real global elevation (Terrarium encoding) for the 3D terrain mode.
 export const TERRAIN_DEM_TILES = [
@@ -49,13 +55,18 @@ function rasterSource(
 }
 
 export function buildMapStyle(mode: MapMode): StyleSpecification {
+  if (mode === "local") {
+    // Fully offline vector basemap — no raster tile requests. Layers are
+    // added at runtime by the consuming component.
+    return { version: 8, sources: {}, layers: [] };
+  }
   if (mode === "dark") {
     // Rendered light, flipped to SentinelGrid dark via a CSS filter on the
     // canvas (see .map-mode-dark in globals.css).
     return {
       version: 8,
       sources: {
-        "sg-base": rasterSource(DARK_TILES, OSM_ATTRIBUTION),
+        "sg-base": rasterSource([...DARK_TILES, ...DARK_FALLBACK_TILES], OSM_ATTRIBUTION, 18),
       },
       layers: [
         { id: "sg-base", type: "raster", source: "sg-base", paint: { "raster-opacity": 1 } },

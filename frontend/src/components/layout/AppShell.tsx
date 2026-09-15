@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   HomeIcon,
   GlobeIcon,
@@ -12,8 +13,8 @@ import {
   InfoCircledIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  MagnifyingGlassIcon,
 } from "@radix-ui/react-icons";
+import { fetchHealth } from "@/lib/api/overview";
 
 // Navigation items for sidebar
 const SIDEBAR_NAV = [
@@ -21,7 +22,6 @@ const SIDEBAR_NAV = [
   { href: "/risk-map", label: "Risk Map", icon: GlobeIcon },
   { href: "/prediction", label: "AI Prediction", icon: MagicWandIcon },
   { href: "/analytics", label: "Analytics", icon: BarChartIcon },
-  { href: "/alerts", label: "Alerts", icon: BellIcon },
   { href: "/edge-intelligence", label: "Edge Intelligence", icon: CubeIcon },
   { href: "/model-insights", label: "Model Insights", icon: MagicWandIcon },
   { href: "/architecture", label: "About", icon: InfoCircledIcon },
@@ -29,6 +29,8 @@ const SIDEBAR_NAV = [
 
 // Sidebar component
 function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const pathname = usePathname();
+
   return (
     <aside className={`sidebar ${collapsed ? "sidebar-collapsed" : ""}`}>
       <div className="sidebar-header">
@@ -37,7 +39,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
             <div className="sidebar-logo-icon">PS</div>
             <div>
               <div className="sidebar-logo-name">PURWASANKET</div>
-              <div className="sidebar-subtitle">Wildfire Intelligence Platform</div>
+              <div className="sidebar-subtitle">Environmental Intelligence</div>
             </div>
           </div>
         )}
@@ -53,16 +55,20 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           )}
         </button>
       </div>
-      
+
       <nav className="sidebar-nav">
         <div className="sidebar-nav-group">
           {SIDEBAR_NAV.map((item) => {
             const Icon = item.icon;
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className="sidebar-nav-item"
+                className={`sidebar-nav-item ${active ? "sidebar-nav-item-active" : ""}`}
               >
                 <Icon className="sidebar-nav-item-icon text-muted" />
                 {!collapsed && <span>{item.label}</span>}
@@ -71,44 +77,75 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           })}
         </div>
       </nav>
+
+      <div className="sidebar-footer px-4 pb-4">
+        <div className="rounded-lg border border-border bg-elevated-surface/50 p-3">
+          <div className="label-mono">PILOT</div>
+          <div className="mt-1 text-xs text-muted">Jharkhand · Subarnarekha Basin</div>
+        </div>
+      </div>
     </aside>
   );
 }
 
-// TopBar component
+// TopBar component — shows live backend health, no fabricated time or alerts.
 function TopBar() {
+  const [status, setStatus] = useState<{
+    state: "loading" | "online" | "offline";
+    version?: string;
+  }>({ state: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchHealth()
+      .then((h) => {
+        if (!cancelled) setStatus({ state: "online", version: h.model_version });
+      })
+      .catch(() => {
+        if (!cancelled) setStatus({ state: "offline" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <header className="top-bar">
       <div className="top-bar-left">
-        <button className="lg:hidden p-2 rounded-md hover:bg-raised transition-colors">
-          <div className="w-5 h-5 flex flex-col justify-center gap-1">
-            <span className="w-full h-0.5 bg-foreground" />
-            <span className="w-full h-0.5 bg-foreground" />
-            <span className="w-full h-0.5 bg-foreground" />
+        <div className="top-bar-brand">
+          <div className="sidebar-logo-icon">PS</div>
+          <div>
+            <div className="top-bar-brand-name">PURWASANKET</div>
+            <div className="top-bar-brand-subtitle">
+              Environmental Multi-Hazard Early-Warning Command Center
+            </div>
           </div>
-        </button>
-        
-        <div className="top-bar-search">
-          <MagnifyingGlassIcon className="top-bar-search-icon" />
-          <input
-            type="text"
-            placeholder="Search location, district, coordinates..."
-            className="top-bar-search-input"
-          />
         </div>
       </div>
-      
+
       <div className="top-bar-right">
-        <div className="system-status">
-          <span className="system-status-dot" />
-          <span className="system-status-text">SYSTEM OPERATIONAL</span>
+        <div className={`system-status ${status.state === "offline" ? "border-crit/40" : ""}`}>
+          <span
+            className={`system-status-dot ${status.state === "offline" ? "offline" : ""}`}
+          />
+          <span
+            className={`system-status-text ${
+              status.state === "offline" ? "text-crit" : ""
+            }`}
+          >
+            {status.state === "loading"
+              ? "CHECKING BACKEND…"
+              : status.state === "online"
+                ? "SYSTEM OPERATIONAL"
+                : "BACKEND OFFLINE"}
+          </span>
         </div>
-        <span className="system-time">Updated 2 min ago</span>
-        <div className="notifications">
+        {status.state === "online" && status.version && (
+          <span className="chip text-faint border-border">{status.version}</span>
+        )}
+        <Link href="/edge-intelligence" className="notifications">
           <BellIcon className="w-5 h-5" />
-          <span className="notifications-badge">3</span>
-        </div>
-        <div className="user-profile">OP</div>
+        </Link>
       </div>
     </header>
   );
@@ -120,27 +157,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {/* Sidebar - Desktop only for now */}
       <div className="hidden lg:block">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
         />
       </div>
-      
-      {/* Main content area */}
-      <div className={`flex-1 flex flex-col min-h-dvh ${sidebarCollapsed ? "main-content-sidebar-collapsed" : "main-content"}`}>
-        {/* Top Bar */}
+
+      <div
+        className={`flex-1 flex flex-col min-h-dvh ${
+          sidebarCollapsed ? "main-content-sidebar-collapsed" : "main-content"
+        }`}
+      >
         <TopBar />
-        
-        {/* Page Content */}
+
         <main className="flex-1">{children}</main>
-        
-        {/* Footer */}
+
         <footer className="border-t border-border">
           <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
             <span className="label-mono">PURWASANKET</span>
-            <span className="label-mono">Wildfire Intelligence Platform</span>
+            <span className="label-mono">Environmental Intelligence Platform</span>
           </div>
         </footer>
       </div>

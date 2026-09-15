@@ -29,7 +29,7 @@ export function Stat({
 
 export function StatRow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="panel flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-10 gap-y-3 rounded-2xl border border-hairline bg-white/[0.02] px-4 py-3 shadow-panel">
       {children}
     </div>
   );

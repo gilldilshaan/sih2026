@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArchiveIcon, CubeIcon, MagicWandIcon, BoxIcon, LightningBoltIcon, CloudIcon, GlobeIcon, LockClosedIcon, GroupIcon, GearIcon, BarChartIcon, DrawingPinIcon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
+import { ArchiveIcon, CubeIcon, MagicWandIcon, BoxIcon, LightningBoltIcon, CloudIcon, GlobeIcon, LockClosedIcon, GroupIcon, GearIcon, BarChartIcon, DrawingPinIcon, ExclamationTriangleIcon, ClockIcon } from "@radix-ui/react-icons";
 import { COLORS } from "@/lib/design-system/tokens";
 
 // Architecture components
