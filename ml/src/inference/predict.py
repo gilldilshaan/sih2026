@@ -27,21 +27,21 @@ class InferenceInputError(ValueError):
         super().__init__("input validation failed: " + "; ".join(self.missing))
 
 
-def severity_band(p_event: float) -> str:
-    """Documented operational mapping from P(high-stage event at t+H).
+def severity_band(p_event: float, threshold: float) -> str:
+    """Operational mapping from P(high-stage event at t+H).
 
-    Bands are aligned with the decision threshold selected on validation
-    data (see model_metadata.json / reports/model_comparison.md):
-        p ≥ 0.60 → CRITICAL alert candidate
-        p ≥ 0.30 → HIGH warning candidate
-        p ≥ 0.15 → MEDIUM watch
+    Bands mirror backend/app/predictor.py score() and the ESP32
+    (esp32/src/flood_model.c) so every runtime maps the score identically:
+        p ≥ 0.70 → CRITICAL
+        p ≥ 0.35 → HIGH
+        p ≥ 2 × decision_threshold → MEDIUM
         else     → LOW
     """
-    if p_event >= 0.60:
+    if p_event >= 0.70:
         return "CRITICAL"
-    if p_event >= 0.30:
+    if p_event >= 0.35:
         return "HIGH"
-    if p_event >= 0.15:
+    if p_event >= 2.0 * threshold:
         return "MEDIUM"
     return "LOW"
 
@@ -106,7 +106,7 @@ class InferenceEngine:
         return {
             "hazard": "FLOOD",
             "risk_score": round(p_event, 4),
-            "severity": severity_band(p_event),
+            "severity": severity_band(p_event, self.threshold),
             "alert_triggered": p_event >= self.threshold,
             "model_version": self.model_version,
             "decision_threshold": self.threshold,

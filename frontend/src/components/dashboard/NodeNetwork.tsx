@@ -30,7 +30,7 @@ export function NodeNetwork({ nodes }: { nodes: any[] }) {
             <a
               key={node.id}
               href={`/nodes/${node.node_id}`}
-              className="group flex items-center gap-3 rounded-lg border border-border bg-raised/30 px-3 py-2.5 transition-colors duration-200 hover:border-[#2c3648] hover:bg-raised"
+              className="group flex items-center gap-3 rounded-xl border border-hairline bg-white/[0.02] px-3 py-2.5 transition-all duration-200 hover:-translate-y-px hover:border-hairline-strong hover:bg-white/[0.04]"
             >
               <span className={`dot ${dot}`} aria-hidden="true" />
               <span className="min-w-0">

@@ -157,7 +157,7 @@ export function MetaIntelligencePanel({
       </div>
 
       {/* 1 — Sensor trust */}
-      <div className="mt-3 rounded-lg border border-border bg-raised/30 px-3.5 py-3">
+      <div className="mt-3 rounded-xl border border-hairline bg-white/[0.02] px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
           <p className="label-mono">① Sensor trust · primary gauge</p>
           {trust && (
@@ -194,7 +194,7 @@ export function MetaIntelligencePanel({
       </div>
 
       {/* 2 — Adaptive mesh */}
-      <div className="mt-3 rounded-lg border border-border bg-raised/30 px-3.5 py-3">
+      <div className="mt-3 rounded-xl border border-hairline bg-white/[0.02] px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
           <p className="label-mono">② Adaptive response mesh</p>
           {mesh?.network_response_active && (
@@ -211,8 +211,8 @@ export function MetaIntelligencePanel({
             {mesh.affected_nodes.map((a) => (
               <div
                 key={a.node_id}
-                className={`flex flex-wrap items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-[11px] ${
-                  LEVEL_STYLE[a.adaptation_level] ?? "border-border text-muted"
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline px-2.5 py-1.5 text-[11px] ${
+                  LEVEL_STYLE[a.adaptation_level] ?? "text-muted"
                 }`}
               >
                 <span className="num font-semibold">{a.node_id}</span>
@@ -230,7 +230,7 @@ export function MetaIntelligencePanel({
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* 3 — Blind spots */}
-        <div className="rounded-lg border border-border bg-raised/30 px-3.5 py-3">
+        <div className="rounded-xl border border-hairline bg-white/[0.02] px-3.5 py-3">
           <p className="label-mono">③ Blind spots</p>
           {blind && (
             <>
@@ -251,7 +251,7 @@ export function MetaIntelligencePanel({
         </div>
 
         {/* 4 — Action priorities */}
-        <div className="rounded-lg border border-border bg-raised/30 px-3.5 py-3">
+        <div className="rounded-xl border border-hairline bg-white/[0.02] px-3.5 py-3">
           <p className="label-mono">④ Action priority queue</p>
           {prio && (
             <div className="mt-1.5 space-y-1">

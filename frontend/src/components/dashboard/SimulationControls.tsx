@@ -48,7 +48,7 @@ export function SimulationControls({
           onClick={() => onReset()}
           disabled={activeScenario === null}
           title="Return to the live feed"
-          className="rounded-lg border border-crit/30 px-3 py-1.5 text-xs font-medium text-crit transition-all duration-200 hover:bg-crit/10 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
+          className="rounded-full border border-crit/30 px-3.5 py-1.5 text-xs font-medium uppercase tracking-[0.08em] text-crit transition-all duration-200 hover:bg-crit/10 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
         >
           Reset to live
         </button>
@@ -63,10 +63,10 @@ export function SimulationControls({
             <button
               key={key}
               onClick={() => onScenarioSelect(key)}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-all duration-300 active:scale-[0.98] ${
+              className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-all duration-300 active:scale-[0.98] ${
                 active
                   ? "font-medium"
-                  : "border-border text-muted hover:border-[#2c3648] hover:bg-raised hover:text-foreground"
+                  : "border-hairline text-muted hover:border-hairline-strong hover:bg-white/[0.04] hover:text-foreground"
               }`}
               style={active ? { borderColor: tone, color: tone, backgroundColor: `${tone}14` } : undefined}
             >

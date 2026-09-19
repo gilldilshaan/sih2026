@@ -49,9 +49,9 @@ export function Breadcrumb({
           {i > 0 && <span className="text-faint">›</span>}
           <button
             onClick={() => onSelect(i)}
-            className={`rounded px-1.5 py-0.5 transition-colors duration-200 ${
+            className={`rounded-full px-2 py-0.5 transition-all duration-200 ${
               i === activeIndex
-                ? "bg-raised font-semibold text-primary"
+                ? "bg-primary/10 font-semibold text-primary"
                 : "text-muted hover:bg-white/5 hover:text-foreground"
             }`}
           >

@@ -156,7 +156,7 @@ export default function HazardMap({
   const nodeMarkersRef = useRef<Map<string, Marker>>(new Map());
   const alertMarkersRef = useRef<Map<string, Marker>>(new Map());
   const radiusDataRef = useRef<any>(EMPTY_FC);
-  const modeRef = useRef<MapMode>("satellite");
+  const modeRef = useRef<MapMode>("local");
   const layersRef = useRef<LayersState>({
   nodes: true,
   alerts: true,
@@ -166,7 +166,7 @@ export default function HazardMap({
 });
   const nodesRef = useRef<any[]>(nodes);
 
-  const [mode, setMode] = useState<MapMode>("satellite");
+  const [mode, setMode] = useState<MapMode>("local");
   const [layers, setLayers] = useState<LayersState>({
   nodes: true,
   alerts: true,
@@ -175,6 +175,7 @@ export default function HazardMap({
   boundary: true,
 });
   const [layersOpen, setLayersOpen] = useState(false);
+  const [tileError, setTileError] = useState(false);
 
   modeRef.current = mode;
   layersRef.current = layers;
@@ -201,7 +202,7 @@ export default function HazardMap({
 
     const map = new MapLibreMap({
       container: containerRef.current,
-      style: buildMapStyle("satellite"),
+      style: buildMapStyle("local"),
       center: [86.05, 22.9],
       zoom: 7.4,
       attributionControl: { compact: true },
@@ -212,8 +213,12 @@ export default function HazardMap({
 
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new FullscreenControl(), "top-right");
-    map.on("error", () => {
-      // Tile hiccups shouldn't surface in the console/overlay.
+    map.on("error" as any, (e: { source?: unknown } & ErrorEvent) => {
+      // External tile hiccups shouldn't surface in the console/overlay, but we
+      // DO flag them so the operator knows the live-imagery basemap is down.
+      if (modeRef.current !== "local") {
+        if (typeof e?.source === "string") setTileError(true);
+      }
     });
 
     // Re-apply overlays after every style (mode) swap.
@@ -411,6 +416,7 @@ export default function HazardMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    setTileError(false);
     map.setStyle(buildMapStyle(mode));
   }, [mode]);
 
@@ -645,7 +651,17 @@ export default function HazardMap({
       ? { text: "LIVE", cls: "border-ok/40 text-ok" }
       : { text: "OFFLINE", cls: "border-border text-muted" };
 
+  const baseChip =
+    mode === "local"
+      ? { text: "OFFLINE GRID", cls: "border-hairline-strong text-foreground" }
+      : tileError
+        ? { text: "TILES DOWN · GRID FALLBACK", cls: "border-warn/40 text-warn" }
+        : mode === "dark"
+          ? { text: "DARK BASEMAP", cls: "border-hairline-strong text-foreground" }
+          : { text: "SATELLITE BASEMAP", cls: "border-primary/40 text-primary" };
+
   const MODES: { key: MapMode; label: string }[] = [
+    { key: "local", label: "Grid" },
     { key: "satellite", label: "Satellite" },
     { key: "dark", label: "Dark" },
     { key: "terrain", label: "Terrain" },
@@ -676,6 +692,7 @@ export default function HazardMap({
           <div className="flex items-center gap-2.5">
             <p className="label-mono">Response map</p>
             <span className={`chip ${statusChip.cls}`}>● {statusChip.text}</span>
+            <span className={`chip ${baseChip.cls}`}>{baseChip.text}</span>
             {mlOnline && (
               <span className="chip border-ok/40 text-ok" title="Trained model is scoring the primary gauge">
                 ● ML scoring

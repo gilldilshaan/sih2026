@@ -104,12 +104,18 @@ function NodesContent() {
   ];
 
   return (
-    <Container>
-      <PageHeader
-        label="Field stations"
-        title="Nodes"
-        subtitle="Node network and environmental sensing infrastructure"
-      />
+    <Container className="space-y-5">
+      <div>
+        <div className="eyebrow">
+          <span className="dot dot-ok" />
+          FIELD NODES · LIVE REGISTRY
+        </div>
+        <PageHeader
+          label="Field stations"
+          title="Nodes"
+          subtitle="Node network and environmental sensing infrastructure"
+        />
+      </div>
 
       <StatRow>
         <Stat label="Total nodes" value={String(nodes.length).padStart(2, "0")} />
@@ -121,15 +127,15 @@ function NodesContent() {
         <Stat label="At risk" value={String(atRiskCount).padStart(2, "0")} tone={atRiskCount > 0 ? "warn" : undefined} />
       </StatRow>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2">
         {filters.map((f) => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`num rounded-lg border px-3 py-1.5 text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.98] ${
+            className={`btn btn-ghost ${
               filter === f.key
-                ? "border-primary/50 bg-primary/10 font-medium text-primary"
-                : "border-border text-muted hover:border-[#2c3648] hover:bg-raised hover:text-foreground"
+                ? "border-primary/50 bg-primary/10 text-primary"
+                : ""
             }`}
           >
             {f.label}
@@ -137,7 +143,7 @@ function NodesContent() {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {filteredNodes.map((node) => {
           const reading = latestReadings[node.node_id];
           const prediction = predictionByNode.get(node.node_id);
@@ -148,7 +154,7 @@ function NodesContent() {
             <a
               key={node.id}
               href={`/nodes/${node.node_id}`}
-              className="panel block p-4 transition-all duration-200 hover:border-[#2c3648] hover:bg-raised"
+              className="group block rounded-2xl border border-hairline bg-white/[0.02] p-4 shadow-panel transition-all duration-200 hover:-translate-y-px hover:border-hairline-strong hover:shadow-[var(--shadow-panel-hover)]"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="num text-sm font-medium">{node.node_id}</span>
@@ -162,21 +168,21 @@ function NodesContent() {
               </div>
               <p className="mt-1 text-sm text-muted">{node.name}</p>
 
-              <div className="mt-3 border-t border-border pt-3">
+              <div className="mt-3 border-t border-hairline pt-3">
                 <p className="label-mono">Location</p>
                 <p className="num mt-0.5 text-xs text-muted">
                   {node.latitude.toFixed(4)}° N, {node.longitude.toFixed(4)}° E
                 </p>
               </div>
 
-              <div className="mt-3 border-t border-border pt-3">
+              <div className="mt-3 border-t border-hairline pt-3">
                 <p className="label-mono">Last seen</p>
                 <p className="num mt-0.5 text-xs text-muted">
                   {reading ? new Date(reading.timestamp).toLocaleTimeString() : "Awaiting telemetry"}
                 </p>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3">
+              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-hairline pt-3">
                 {fields.map(({ field, label, unit }) => {
                   const raw = reading ? reading[field] : null;
                   const hasValue = raw !== null && raw !== undefined;
@@ -198,7 +204,7 @@ function NodesContent() {
                 })}
               </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+              <div className="mt-3 flex items-center justify-between border-t border-hairline pt-3">
                 <div>
                   <p className="label-mono">Risk</p>
                   <p className="num mt-0.5 text-sm">
@@ -221,7 +227,7 @@ function NodesContent() {
       </div>
 
       {filteredNodes.length === 0 && (
-        <div className="panel mt-4 px-4 py-8 text-center">
+        <div className="panel px-4 py-8 text-center">
           <p className="text-sm text-muted">No nodes match this filter.</p>
         </div>
       )}

@@ -11,7 +11,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   const config = SEVERITY_CONFIG[severity];
   return (
     <span
-      className={`inline-flex flex-none items-center gap-2 rounded-full border border-border bg-raised/60 px-2.5 py-0.5 text-xs font-medium ${config.color}`}
+      className={`inline-flex flex-none items-center gap-2 rounded-full border border-hairline bg-white/[0.04] px-2.5 py-0.5 text-xs font-medium ${config.color}`}
     >
       <span className={`dot ${config.dot}`} aria-hidden="true" />
       {config.label}

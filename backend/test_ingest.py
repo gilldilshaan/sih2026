@@ -28,6 +28,14 @@ def post(path: str, body: dict) -> tuple[int, dict]:
         return e.code, json.loads(e.read() or b"{}")
 
 
+def get(path: str) -> tuple[int, dict]:
+    try:
+        with urllib.request.urlopen(BASE + path, timeout=20) as resp:
+            return resp.status, json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read() or b"{}")
+
+
 def check(name: str, ok: bool, detail: str = "") -> None:
     global PASS, FAIL
     if ok:
@@ -168,6 +176,32 @@ def main() -> int:
     # 9. Missing node_id → 422
     code, body = post("/v1/ingest/telemetry", {"sensors": {"rainfall": 1.0}})
     check("missing node_id → 422", code == 422, f"got {code}")
+
+    # 10. In-memory telemetry ledger reflects ONLY frames actually accepted
+    code, state = get("/v1/ingest/telemetry/state")
+    check("ledger state → 200", code == 200, f"got {code}")
+    check("ledger is explicitly non-durable",
+          "in-memory" in state.get("note", "").lower(), str(state.get("note")))
+    total = state.get("total_frames_received")
+    check("total frames counted (7 valid frames so far)",
+          total == 7, f"total={total}")
+    nodes = state.get("nodes", {})
+    jams = nodes.get("JH-FLD-001")
+    check("JH-FLD-001 ledger has 2 accepted frames",
+          jams is not None and jams.get("frames") == 2, str(jams and jams.get("frames")))
+    check("JH-FLD-001 last flood severity recorded",
+          jams is not None and jams.get("last_severity", {}).get("flood") == "CRITICAL",
+          str(jams and jams.get("last_severity")))
+    check("JH-FLD-001 last flood risk score recorded",
+          jams is not None and isinstance(jams.get("last_flood_risk_score"), (int, float)),
+          str(jams and jams.get("last_flood_risk_score")))
+    fire = nodes.get("JH-FIRE-001")
+    check("JH-FIRE-001 fire severity HIGH recorded",
+          fire is not None and fire.get("last_severity", {}).get("fire") == "HIGH",
+          str(fire and fire.get("last_severity")))
+    check("rejected/empty frames NOT recorded (9 nodes never listed)",
+          all(nid not in nodes for nid in ("", "unknown-node")),
+          str(sorted(nodes.keys())))
 
     print(f"\n{PASS} passed, {FAIL} failed")
     print("INGEST TESTS:", "PASSED" if FAIL == 0 else "FAILED")

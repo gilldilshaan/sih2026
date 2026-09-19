@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, type CSSProperties } from "react";
 import Link from "next/link";
 import { RiskIndicator } from "@/components/shared/RiskIndicator";
 import { getRiskLevelConfig, COLORS } from "@/lib/design-system/tokens";
@@ -70,29 +70,32 @@ const MOCK_LOCATIONS: Location[] = [
   { id: "loc-4", name: "District D - Rural", latitude: 23.15, longitude: 85.13, riskScore: 25, riskLevel: "low", primarySignal: "Normal environmental conditions" },
 ];
 
-const RISK_COLORS: Record<'low' | 'moderate' | 'high' | 'critical', string> = {
+type RiskKey = 'low' | 'moderate' | 'high' | 'critical';
+
+const RISK_COLORS: Record<RiskKey, string> = {
   low: COLORS.risk.low,
   moderate: COLORS.risk.moderate,
   high: COLORS.risk.high,
   critical: COLORS.risk.critical,
 };
 
-const RISK_BG_COLORS: Record<'low' | 'moderate' | 'high' | 'critical', string> = {
+const RISK_BG_COLORS: Record<RiskKey, string> = {
   low: COLORS.riskBg.low,
   moderate: COLORS.riskBg.moderate,
   high: COLORS.riskBg.high,
   critical: COLORS.riskBg.critical,
 };
 
-// Get background color class for layer
-const getLayerBgClass = (layerId: string, enabled: boolean) => {
-  if (!enabled) return '';
-  switch (layerId) {
-    case 'risk': return 'bg-risk-high-bg';
-    case 'fires': return 'bg-risk-critical-bg';
-    default: return 'bg-primary/10';
-  }
+const LEGEND_TICKS: Record<RiskKey, string> = {
+  critical: "≥ 85",
+  high: "70 – 84",
+  moderate: "42 – 69",
+  low: "< 42",
 };
+
+const LEGEND_ORDER: RiskKey[] = ['critical', 'high', 'moderate', 'low'];
+
+const VIEWS = ['map', 'satellite', 'terrain'] as const;
 
 export default function RiskMapPage() {
   const [layers, setLayers] = useState<MapLayer[]>(MOCK_LAYERS);
@@ -134,130 +137,138 @@ export default function RiskMapPage() {
     return getRiskLevelConfig(selectedLocation.riskScore);
   }, [selectedLocation]);
 
+  const enabledCount = layers.filter(layer => layer.enabled).length;
+
   return (
     <div className="page">
       {/* Page Header */}
-      <div className="page-header">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="page-header-title">RISK MAP</h1>
-            <p className="page-header-subtitle mt-4">
-              Interactive geographic visualization of wildfire risk zones and environmental conditions
-            </p>
+      <div className="page-header flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <div className="eyebrow">
+            <span className="dot dot-high" />
+            Geographic Intelligence
           </div>
-          <Link href="/prediction" className="btn btn-primary">
-            <MagicWandIcon className="w-4 h-4" />
-            <span>Run Prediction</span>
-          </Link>
+          <h1 className="page-header-title">RISK MAP</h1>
+          <p className="page-header-subtitle mt-4">
+            Interactive geographic visualization of wildfire risk zones and environmental conditions
+          </p>
         </div>
+        <Link href="/prediction" className="btn btn-primary">
+          <MagicWandIcon className="h-4 w-4" />
+          <span>Run Prediction</span>
+        </Link>
       </div>
 
       {/* Map Container with Controls */}
-      <div className="card p-0 mb-24">
-        {/* Map Toolbar */}
-        <div className="p-16 border-b border-border flex flex-wrap items-center justify-between gap-12">
-          {/* Left Controls */}
-          <div className="flex flex-wrap items-center gap-12">
+      <div className="mb-8 overflow-hidden rounded-2xl border border-hairline bg-white/[0.02] shadow-panel">
+        {/* Map Toolbar - glass command bar */}
+        <div className="border-b border-hairline bg-white/[0.02] p-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-hairline bg-glass p-2 shadow-panel backdrop-blur-xl">
             {/* Search */}
-            <div className="relative">
-              <MagnifyingGlassIcon className="absolute left-12 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
+            <div className="relative min-w-[200px] flex-1">
+              <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 type="text"
                 placeholder="Search location..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-64 pl-36 py-8 border border-border rounded-md bg-elevated-surface text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-xl border border-hairline bg-transparent py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted transition-colors focus:border-primary/40 focus:outline-none"
               />
             </div>
 
             {/* Date Picker */}
             <div className="relative">
-              <CalendarIcon className="absolute left-12 top-1/2 -translate-y-1/2 w-5 h-5 text-muted" />
+              <CalendarIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 type="date"
                 value={date.toISOString().split('T')[0]}
                 onChange={(e) => setDate(new Date(e.target.value))}
-                className="pl-36 py-8 border border-border rounded-md bg-elevated-surface text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="rounded-xl border border-hairline bg-transparent py-2 pl-9 pr-3 text-sm text-foreground transition-colors focus:border-primary/40 focus:outline-none [color-scheme:dark]"
               />
             </div>
-          </div>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setView("map")}
-              className={`px-12 py-6 rounded-md text-sm font-medium transition-all ${
-                view === "map"
-                  ? "bg-primary text-background shadow-primary"
-                  : "bg-raised text-muted hover:bg-elevated-surface hover:text-foreground"
-              }`}
-            >
-              Map
-            </button>
-            <button
-              onClick={() => setView("satellite")}
-              className={`px-12 py-6 rounded-md text-sm font-medium transition-all ${
-                view === "satellite"
-                  ? "bg-primary text-background shadow-primary"
-                  : "bg-raised text-muted hover:bg-elevated-surface hover:text-foreground"
-              }`}
-            >
-              Satellite
-            </button>
-            <button
-              onClick={() => setView("terrain")}
-              className={`px-12 py-6 rounded-md text-sm font-medium transition-all ${
-                view === "terrain"
-                  ? "bg-primary text-background shadow-primary"
-                  : "bg-raised text-muted hover:bg-elevated-surface hover:text-foreground"
-              }`}
-            >
-              Terrain
-            </button>
+            {/* View Toggle - pill segmented control */}
+            <div className="ml-auto flex items-center gap-1 rounded-full border border-hairline bg-white/[0.04] p-1">
+              {VIEWS.map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  aria-pressed={view === v}
+                  className={`rounded-full border px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-all duration-200 ${
+                    view === v
+                      ? 'border-primary/30 bg-primary/15 text-primary'
+                      : 'border-transparent text-muted hover:text-foreground'
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Map Area */}
-        <div className="relative h-[600px] bg-gradient-to-br from-surface to-elevated-surface">
-          {/* Map Placeholder - Professional design */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-40 h-40 mx-auto mb-12 rounded-2xl border-2 border-dashed border-border/40 flex items-center justify-center bg-raised/50">
-                <svg className="w-24 h-24 text-muted/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                </svg>
-              </div>
-              <div className="space-y-4">
-                <p className="text-muted text-body-large">Interactive Risk Map</p>
-                <p className="text-muted/60 text-body">
-                  Visualize wildfire risk zones, historical fires, and edge sensor locations
-                </p>
-              </div>
-            </div>
+        <div className="relative h-[600px] overflow-hidden bg-surface">
+          {/* Premium placeholder backdrop */}
+          <div className="pointer-events-none absolute inset-0">
+            <div className="absolute inset-0 bg-[linear-gradient(160deg,rgba(74,222,128,0.06)_0%,rgba(11,18,16,0)_45%,rgba(59,130,246,0.05)_100%)]" />
+            <div className="absolute -left-20 -top-24 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(74,222,128,0.10)_0%,transparent_65%)] blur-2xl" />
+            <div className="absolute -right-24 top-1/4 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,0.10)_0%,transparent_65%)] blur-2xl" />
+            <div className="absolute bottom-0 left-1/3 h-[24rem] w-[24rem] rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.06)_0%,transparent_65%)] blur-2xl" />
+            <div
+              className="absolute inset-0 opacity-50"
+              style={{
+                backgroundImage:
+                  "repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 52px), repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 52px)",
+              }}
+            />
+            <div className="absolute inset-7 rounded-[2.5rem] border border-dashed border-white/10" />
+            <div className="absolute bottom-10 left-1/3 h-40 w-40 rounded-full border border-dashed border-white/10" />
+            <div className="absolute right-16 top-16 h-56 w-56 rounded-full border border-dashed border-white/[0.06]" />
+            <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background/60 to-transparent" />
+          </div>
+
+          {/* Edge coordinate ticks */}
+          <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 label-mono text-[9px] text-faint">
+            23°N
+          </div>
+          <div className="pointer-events-none absolute bottom-4 right-1/2 translate-x-1/2 label-mono text-[9px] text-faint">
+            85°E · 86°E
+          </div>
+
+          {/* Overlay grid pill */}
+          <div className="ov-glass-pill left-1/2 top-5 -translate-x-1/2">
+            <span className="dot dot-ok" />
+            <span className="label-mono text-faint">SENTINEL GRID · 23.35°N 85.33°E</span>
           </div>
 
           {/* Map Layer Controls */}
-          <div className="absolute top-20 left-20 z-10">
-            <div className="card p-12 shadow-lg">
-              <div className="flex items-center gap-8 mb-12">
-                <LayersIcon className="w-5 h-5 text-muted" />
-                <span className="label-mono text-sm">MAP LAYERS</span>
+          <div className="absolute left-4 top-4 z-10 w-56 max-w-[calc(100%-2rem)]">
+            <div className="rounded-2xl border border-hairline bg-glass p-4 shadow-lg backdrop-blur-xl">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <LayersIcon className="h-4 w-4 text-muted" />
+                  <span className="label-mono text-xs">Map Layers</span>
+                </div>
+                <span className="chip">{enabledCount} ON</span>
               </div>
-              <div className="space-y-4">
-                 {layers.map((layer) => (
-                   <button
-                     key={layer.id}
-                     onClick={() => toggleLayer(layer.id)}
-                     className={`w-full flex items-center gap-8 p-6 rounded-md text-left transition-all ${
-                       layer.enabled
-                         ? `${getLayerBgClass(layer.id, layer.enabled)} text-foreground`
-                         : "text-muted hover:bg-raised"
-                     }`}
-                   >
-                     <span className="flex items-center justify-center w-6 h-6 rounded-sm">
-                       <LayerIcon type={layer.iconType} />
-                     </span>
-                    <span className="text-sm">{layer.label}</span>
+              <div className="space-y-1">
+                {layers.map((layer) => (
+                  <button
+                    key={layer.id}
+                    onClick={() => toggleLayer(layer.id)}
+                    aria-pressed={layer.enabled}
+                    className={`flex w-full items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left text-sm transition-all ${
+                      layer.enabled
+                        ? 'border-hairline-strong bg-white/[0.05] text-foreground hover:bg-white/[0.08]'
+                        : 'border-transparent text-muted hover:bg-white/[0.03] hover:text-foreground'
+                    }`}
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.03]">
+                      <LayerIcon type={layer.iconType} />
+                    </span>
+                    <span className="flex-1">{layer.label}</span>
+                    <span className={layer.enabled ? 'dot dot-ok' : 'dot dot-off'} />
                   </button>
                 ))}
               </div>
@@ -265,16 +276,20 @@ export default function RiskMapPage() {
           </div>
 
           {/* Map Legend */}
-          <div className="absolute bottom-20 right-20 z-10">
-            <div className="card p-12 shadow-lg">
-              <div className="mb-12">
-                <span className="label-mono text-sm">RISK LEGEND</span>
+          <div className="absolute bottom-4 right-4 z-10">
+            <div className="rounded-2xl border border-hairline bg-glass p-4 shadow-lg backdrop-blur-xl">
+              <div className="mb-3">
+                <span className="label-mono text-xs">Risk Legend</span>
               </div>
-              <div className="space-y-6">
-                {Object.entries(RISK_COLORS).map(([level, color]) => (
-                  <div key={level} className="flex items-center gap-8">
-                    <div className="w-20 h-10 rounded-sm" style={{ backgroundColor: color }} />
-                    <span className="text-sm capitalize">{level}</span>
+              <div className="grid grid-cols-1 gap-1.5">
+                {LEGEND_ORDER.map((level) => (
+                  <div key={level} className="flex items-center gap-2.5">
+                    <span
+                      className="h-2.5 w-2.5 rounded-sm"
+                      style={{ backgroundColor: RISK_COLORS[level], boxShadow: `0 0 8px ${RISK_COLORS[level]}66` }}
+                    />
+                    <span className="text-xs capitalize text-foreground-secondary">{level}</span>
+                    <span className="ml-auto text-[10px] text-faint">{LEGEND_TICKS[level]}</span>
                   </div>
                 ))}
               </div>
@@ -283,212 +298,203 @@ export default function RiskMapPage() {
 
           {/* Location Markers */}
           {filteredLocations.map((location) => {
-            const riskLevel = location.riskLevel as 'low' | 'moderate' | 'high' | 'critical';
+            const riskLevel = location.riskLevel as RiskKey;
+            const color = RISK_COLORS[riskLevel];
+            const isSelected = selectedLocation?.id === location.id;
+
             return (
               <button
                 key={location.id}
                 onClick={() => selectLocation(location)}
-                className="absolute cursor-pointer group"
+                className="group absolute z-[5] -translate-x-1/2 -translate-y-1/2 cursor-pointer"
                 style={{
                   left: `${((location.longitude - 85) / 0.5) * 100}%`,
                   top: `${((24 - location.latitude) / 1) * 100}%`,
                 }}
               >
-                {/* Marker */}
-                <div className="relative transition-all group-hover:scale-110 group-hover:z-20">
-                  {/* Risk indicator ring */}
-                  <div
-                    className="w-10 h-10 rounded-full border-2 border-background flex items-center justify-center"
+                {/* Selection halo */}
+                {isSelected && (
+                  <span
+                    className="pointer-events-none absolute -inset-[7px] rotate-45 rounded-lg border-2 border-white/80 animate-pulse-slow"
+                    style={{ boxShadow: '0 0 16px 2px rgba(74, 222, 128, 0.25)' }}
+                  />
+                )}
+
+                {/* Pulse diamond for high/critical */}
+                {(riskLevel === 'high' || riskLevel === 'critical') && (
+                  <span
+                    className="pointer-events-none absolute -inset-[6px] rotate-45 rounded-md animate-pulse-slow"
                     style={{
-                      backgroundColor: RISK_COLORS[riskLevel],
-                      boxShadow: `0 0 16px ${RISK_COLORS[riskLevel]}40`,
+                      backgroundColor: `${color}40`,
+                      boxShadow: `0 0 18px ${color}60`,
                     }}
-                  >
-                    <span className="text-white text-[10px] font-bold">
-                      {location.riskScore}%
-                    </span>
-                  </div>
-                  
-                  {/* Pulse effect for high/critical */}
-                  {(riskLevel === 'high' || riskLevel === 'critical') && (
-                    <div
-                      className="absolute inset-0 rounded-full border-2 border-background animate-ping"
-                      style={{
-                        backgroundColor: RISK_COLORS[riskLevel],
-                        opacity: 0.4,
-                        animationDuration: "2s",
-                      }}
-                    />
-                  )}
+                  />
+                )}
+
+                {/* Diamond marker */}
+                <div
+                  className="ov-map-tag"
+                  style={{ '--tag-c': color } as CSSProperties}
+                >
+                  <span className="ov-map-tag-glyph">{location.riskScore}</span>
                 </div>
-                
-                {/* Label */}
-                <div className="absolute -bottom-20 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                  <div className="px-8 py-4 bg-background/90 backdrop-blur rounded-md border border-border/50">
-                    <span className="text-[10px] font-medium text-foreground">{location.name}</span>
-                  </div>
+
+                {/* Glass label */}
+                <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-hairline bg-glass px-2.5 py-1 text-[10px] font-medium text-foreground opacity-80 backdrop-blur-md transition-opacity group-hover:opacity-100">
+                  {location.name}
                 </div>
               </button>
             );
           })}
-        </div>
-      </div>
 
-      {/* Selected Location Panel */}
-      {selectedLocation && (
-        <div className="mb-24">
-          <div className="card p-0 shadow-lg">
-            {/* Panel Header */}
-            <div className="p-20 border-b border-border flex items-start justify-between">
-              <div>
-                <h2 className="section-title mb-2">LOCATION ANALYSIS</h2>
-                <p className="text-muted text-body">
-                  {selectedLocation.latitude.toFixed(2)}° N, {selectedLocation.longitude.toFixed(2)}° E
-                </p>
+          {/* No Selection hint */}
+          {!selectedLocation && (
+            <div className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2">
+              <div className="flex items-center gap-2.5 rounded-full border border-hairline bg-glass px-4 py-2.5 shadow-lg backdrop-blur-xl">
+                <DrawingPinIcon className="h-3.5 w-3.5 text-muted" />
+                <span className="text-xs text-muted">Select a marker to inspect risk details</span>
               </div>
-              <button onClick={clearSelection} className="p-2 rounded-md hover:bg-raised transition-colors text-muted hover:text-foreground">
-                <Cross2Icon className="w-5 h-5" />
-              </button>
             </div>
+          )}
 
-            {/* Panel Content */}
-            <div className="p-20">
+          {/* Selected Location Drawer */}
+          {selectedLocation && riskConfig && (
+            <div className="absolute bottom-4 left-4 z-20 max-h-[calc(100%-2rem)] w-[310px] max-w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-hairline bg-glass p-4 shadow-panel-hover backdrop-blur-xl">
+              {/* Panel Header */}
+              <div className="mb-1 flex items-start justify-between gap-3">
+                <div>
+                  <div className="label-mono mb-1 text-xs text-primary">LOCATION ANALYSIS</div>
+                  <div className="text-base font-semibold leading-tight text-foreground">
+                    {selectedLocation.name}
+                  </div>
+                  <div className="num mt-0.5 text-[11px] text-muted">
+                    {selectedLocation.latitude.toFixed(2)}° N, {selectedLocation.longitude.toFixed(2)}° E
+                  </div>
+                </div>
+                <button
+                  onClick={clearSelection}
+                  aria-label="Close location analysis"
+                  className="rounded-full border border-hairline bg-white/[0.03] p-1.5 text-muted transition-all hover:bg-white/[0.08] hover:text-foreground"
+                >
+                  <Cross2Icon className="h-4 w-4" />
+                </button>
+              </div>
+
               {/* Risk Overview */}
-              <div className="mb-20">
-                <div className="flex items-center gap-16 mb-12">
-                  <RiskIndicator score={selectedLocation.riskScore} size="large" showLabel />
+              <div className="mt-3 rounded-2xl border border-hairline bg-white/[0.02] p-3">
+                <div className="flex items-center gap-3">
+                  <RiskIndicator score={selectedLocation.riskScore} size="medium" />
                   <div>
-                    <div className="section-title">{selectedLocation.riskScore}%</div>
-                    <p className="text-muted text-sm mt-2">
-                      {riskConfig?.label}
-                    </p>
+                    <div className="num text-2xl font-bold text-foreground">
+                      {selectedLocation.riskScore}%
+                    </div>
+                    <div className="label-mono text-xs" style={{ color: riskConfig.color }}>
+                      {riskConfig.shortLabel}
+                    </div>
                   </div>
                 </div>
 
-                {/* Threshold */}
-                <div className="flex items-center gap-16 p-12 bg-raised rounded-lg border border-border">
-                  <div className="text-center">
-                    <span className="label-mono text-[10px] mb-2 block">THRESHOLD</span>
-                    <div className="num text-body-large">42%</div>
+                <div className="mt-3 grid grid-cols-3 divide-x divide-hairline rounded-xl border border-hairline bg-white/[0.02] text-center">
+                  <div className="px-2 py-2">
+                    <div className="label-mono mb-1 text-[9px]">THRESHOLD</div>
+                    <div className="num text-sm font-bold text-foreground">42%</div>
                   </div>
-                  <div className="w-px h-16 bg-border" />
-                  <div className="text-center">
-                    <span className="label-mono text-[10px] mb-2 block">CURRENT</span>
-                    <div className="num text-body-large">{selectedLocation.riskScore}%</div>
+                  <div className="px-2 py-2">
+                    <div className="label-mono mb-1 text-[9px]">CURRENT</div>
+                    <div className="num text-sm font-bold text-foreground">
+                      {selectedLocation.riskScore}%
+                    </div>
                   </div>
-                  <div className="w-px h-16 bg-border" />
-                  <div className="text-center">
-                    <span className="label-mono text-[10px] mb-2 block">STATUS</span>
-                    <span className={`text-body-large font-medium ${
-                      selectedLocation.riskScore >= 42 ? "text-risk-high" : "text-risk-low"
+                  <div className="px-2 py-2">
+                    <div className="label-mono mb-1 text-[9px]">STATUS</div>
+                    <div className={`num text-sm font-bold ${
+                      selectedLocation.riskScore >= 42 ? 'text-risk-high' : 'text-risk-low'
                     }`}>
-                      {selectedLocation.riskScore >= 42 ? "ABOVE" : "BELOW"}
-                    </span>
+                      {selectedLocation.riskScore >= 42 ? 'ABOVE' : 'BELOW'}
+                    </div>
                   </div>
                 </div>
-
-                <p className="text-muted text-sm mt-12">
-                  {riskConfig?.description}
-                </p>
               </div>
 
               {/* Environmental Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-16 mb-20">
-                <div className="card p-12">
-                  <div className="flex items-center gap-8 mb-8">
-                    <div className="w-10 h-10 rounded-lg bg-risk-high-bg flex items-center justify-center">
-                      <svg className="w-5 h-5 text-risk-high" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <span className="label-mono text-sm">TEMPERATURE</span>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="rounded-xl border border-hairline bg-white/[0.02] p-2.5 text-center">
+                  <div className="mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: RISK_BG_COLORS.high }}>
+                    <svg className="h-3.5 w-3.5 text-risk-high" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                   </div>
-                  <div className="num text-3xl">{selectedLocation.temperature}°C</div>
+                  <div className="num text-base font-bold text-foreground">{selectedLocation.temperature}°C</div>
+                  <div className="label-mono text-[9px]">TEMP</div>
                 </div>
 
-                <div className="card p-12">
-                  <div className="flex items-center gap-8 mb-8">
-                    <div className="w-10 h-10 rounded-lg bg-info-bg flex items-center justify-center">
-                      <svg className="w-5 h-5 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l1.414 1.414-1.414-1.414zM19.778 7.05A8.964 8.964 0 0121 12a8.964 8.964 0 01-1.222 4.95l-1.414-1.414A6.969 6.969 0 0019 16.5V7.5a1 1 0 00-.222-.778z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.5 12a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zm0 0c0 1.605-1.005 2.99-2.481 3.75L11 15.222A6.969 6.969 0 0012 16.5V7.5a1 1 0 00-1.222-.778l-1.414 1.414A8.964 8.964 0 013 12a8.964 8.964 0 011.222-4.95l1.414 1.414z" />
-                      </svg>
-                    </div>
-                    <span className="label-mono text-sm">HUMIDITY</span>
+                <div className="rounded-xl border border-hairline bg-white/[0.02] p-2.5 text-center">
+                  <div className="mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg bg-info-bg">
+                    <svg className="h-3.5 w-3.5 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 5.636l1.414 1.414-1.414-1.414zM19.778 7.05A8.964 8.964 0 0121 12a8.964 8.964 0 01-1.222 4.95l-1.414-1.414A6.969 6.969 0 0019 16.5V7.5a1 1 0 00-.222-.778z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.5 12a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zm0 0c0 1.605-1.005 2.99-2.481 3.75L11 15.222A6.969 6.969 0 0012 16.5V7.5a1 1 0 00-1.222-.778l-1.414 1.414A8.964 8.964 0 013 12a8.964 8.964 0 011.222-4.95l1.414 1.414z" />
+                    </svg>
                   </div>
-                  <div className="num text-3xl">{selectedLocation.humidity}%</div>
+                  <div className="num text-base font-bold text-foreground">{selectedLocation.humidity}%</div>
+                  <div className="label-mono text-[9px]">HUMIDITY</div>
                 </div>
 
-                <div className="card p-12">
-                  <div className="flex items-center gap-8 mb-8">
-                    <div className="w-10 h-10 rounded-lg bg-risk-low-bg flex items-center justify-center">
-                      <svg className="w-5 h-5 text-risk-low" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                    </div>
-                    <span className="label-mono text-sm">RAINFALL</span>
+                <div className="rounded-xl border border-hairline bg-white/[0.02] p-2.5 text-center">
+                  <div className="mx-auto mb-1.5 flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: RISK_BG_COLORS.low }}>
+                    <svg className="h-3.5 w-3.5 text-risk-low" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                   </div>
-                  <div className="num text-3xl">{selectedLocation.rainfall}mm</div>
+                  <div className="num text-base font-bold text-foreground">{selectedLocation.rainfall}mm</div>
+                  <div className="label-mono text-[9px]">RAINFALL</div>
                 </div>
               </div>
 
               {/* Primary Indicators */}
-              <div className="card p-12 mb-20">
-                <span className="label-mono text-sm mb-12 block">PRIMARY INDICATORS</span>
-                <div className="space-y-8">
-                  <div className="flex items-center gap-12">
-                    <div className="w-8 h-8 rounded-full bg-risk-low-bg flex items-center justify-center">
-                      <span className="text-risk-low text-xs">↓</span>
+              <div className="mt-3">
+                <span className="label-mono mb-2 block text-xs">PRIMARY INDICATORS</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { label: 'Low recent rainfall', dir: '↓', tone: RISK_BG_COLORS.low, color: COLORS.risk.low },
+                    { label: 'Seasonal risk conditions', dir: '↑', tone: RISK_BG_COLORS.moderate, color: COLORS.risk.moderate },
+                    { label: 'Dry environmental conditions', dir: '↑', tone: RISK_BG_COLORS.high, color: COLORS.risk.high },
+                  ].map((indicator, i) => (
+                    <div
+                      key={i}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white/[0.03] px-2.5 py-1"
+                    >
+                      <span
+                        className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold"
+                        style={{ backgroundColor: indicator.tone, color: indicator.color }}
+                      >
+                        {indicator.dir}
+                      </span>
+                      <span className="text-[11px] text-foreground-secondary">{indicator.label}</span>
                     </div>
-                    <span className="text-body">Low recent rainfall</span>
-                  </div>
-                  <div className="flex items-center gap-12">
-                    <div className="w-8 h-8 rounded-full bg-risk-moderate-bg flex items-center justify-center">
-                      <span className="text-risk-moderate text-xs">↑</span>
-                    </div>
-                    <span className="text-body">Seasonal risk conditions</span>
-                  </div>
-                  <div className="flex items-center gap-12">
-                    <div className="w-8 h-8 rounded-full bg-risk-high-bg flex items-center justify-center">
-                      <span className="text-risk-high text-xs">↑</span>
-                    </div>
-                    <span className="text-body">Dry environmental conditions</span>
-                  </div>
+                  ))}
                 </div>
               </div>
 
-              {/* Action */}
-              <div className="flex justify-end">
-                <Link
-                  href={`/prediction?lat=${selectedLocation.latitude}&lng=${selectedLocation.longitude}`}
-                  className="btn btn-primary"
-                >
-                  <span>View Full Analysis</span>
-                  <ChevronRightIcon className="w-4 h-4" />
-                </Link>
+              {/* Last updated */}
+              <div className="mt-3 flex items-center justify-between border-t border-hairline pt-3">
+                <span className="label-mono text-[10px]">LAST UPDATED</span>
+                <span className="num text-[11px] text-muted">{selectedLocation.lastUpdated}</span>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* No Selection Message */}
-      {!selectedLocation && (
-        <div className="card text-center py-24">
-          <div className="w-16 h-16 mx-auto mb-8 rounded-full border-2 border-dashed border-border flex items-center justify-center">
-            <DrawingPinIcon className="w-8 h-8 text-muted" />
-          </div>
-          <h3 className="section-title mb-4">SELECT A LOCATION</h3>
-          <p className="text-muted mb-8">
-            Click on a marker to view detailed risk analysis
-          </p>
-          <p className="text-muted/60 text-sm">
-            Or use the search bar to find a specific location
-          </p>
+              {/* Action */}
+              <Link
+                href={`/prediction?lat=${selectedLocation.latitude}&lng=${selectedLocation.longitude}`}
+                className="btn btn-primary mt-3 w-full"
+              >
+                <span>View Full Analysis</span>
+                <ChevronRightIcon className="h-4 w-4" />
+              </Link>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

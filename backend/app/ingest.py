@@ -5,6 +5,11 @@ routes each hazard stream to its engine, and — for flood — scores through th
 SAME trained model that powers POST /predict. Non-flood hazards use honest
 rule/threshold engines (never presented as AI models).
 
+Every accepted frame is also recorded in an in-memory ledger so the dashboard
+can report REAL telemetry state (which nodes are actually receiving frames and
+when) without inventing live data. The ledger is NOT durable — it resets on
+service restart — and is explicitly labeled as such on the API.
+
 Contract (see CONTRACTS.md §6):
     POST /v1/ingest/telemetry
     {
@@ -95,6 +100,80 @@ class IngestResponse(BaseModel):
 NODE_STATION_MAP: dict[str, str] = {
     "JH-FLD-001": "Jamshedpur",
 }
+
+# ── Telemetry ledger (in-memory; resets on restart) ─────────────────────────
+# Records WHAT HAS ACTUALLY BEEN POSTED — nothing is fabricated. The dashboard
+# uses this to distinguish "CONFIGURED / AWAITING TELEMETRY" from
+# "RECEIVING TELEMETRY" per node.
+_LEDGER: dict[str, dict] = {}
+_TOTAL_FRAMES = 0
+_FRAME_CAP = 4096
+
+
+def _record_frame(node_id: str, payload: EspIngestRequest, routes: dict, received_at: str) -> None:
+    """Append one accepted ingest frame to the in-memory ledger (never throws;
+    ingestion must not fail because the ledger broke)."""
+    global _TOTAL_FRAMES
+    try:
+        s = payload.sensors
+        last = _LEDGER.get(node_id)
+        if last is None:
+            last = {
+                "node_id": node_id,
+                "frames": 0,
+                "first_received_at": received_at,
+                "last_received_at": received_at,
+                "last_timestamp": payload.timestamp.isoformat() if payload.timestamp else None,
+                "last_frame": None,
+                "last_severity": {},
+                "last_flood_risk_score": None,
+            }
+            _LEDGER[node_id] = last
+        last["frames"] += 1
+        last["last_received_at"] = received_at
+        if payload.timestamp is not None:
+            last["last_timestamp"] = payload.timestamp.isoformat()
+        last["last_frame"] = {
+            "timestamp": payload.timestamp.isoformat() if payload.timestamp else received_at,
+            "water_level": s.water_level,
+            "rainfall": s.rainfall,
+            "temperature": s.temperature,
+            "humidity": s.humidity,
+            "pm25": s.pm25,
+            "smoke": s.smoke,
+            "gas": s.gas,
+            "soil_moisture": s.soil_moisture,
+            "vibration": s.vibration,
+        }
+        for hazard, r in routes.items():
+            if r.scored and r.severity is not None:
+                last["last_severity"][hazard] = r.severity
+        flood = routes.get("flood")
+        if flood and flood.scored and flood.prediction:
+            last["last_flood_risk_score"] = flood.prediction.get("risk_score")
+        _TOTAL_FRAMES += 1
+        if _TOTAL_FRAMES > _FRAME_CAP:  # defensive bound only
+            _LEDGER.clear()
+    except Exception:  # noqa: BLE001 — ledger is best-effort diagnostics
+        pass
+
+
+@router.get("/telemetry/state")
+def telemetry_state() -> dict:
+    """Read-only telemetry state: which nodes have ACTUALLY POSTED frames since
+    the service started, and their last frame/severity. Absence is truth:
+    a registered node that never posted a frame is simply not listed (the UI
+    then shows CONFIGURED / AWAITING TELEMETRY)."""
+    nodes = {nid: dict(v) for nid, v in _LEDGER.items()}
+    for v in nodes.values():
+        v["last_severity"] = dict(v.get("last_severity") or {})
+    return {
+        "engine": "INGEST_LEDGER (in-memory)",
+        "note": "in-memory since service start — not durable, resets on restart",
+        "total_frames_received": _TOTAL_FRAMES,
+        "nodes_receiving": sorted(nodes.keys()),
+        "nodes": nodes,
+    }
 
 
 def _route_flood(node_id: str, sensors: SensorFrame, recent: list, req: Request) -> RouteResult:
@@ -213,14 +292,17 @@ def ingest_telemetry(payload: EspIngestRequest, request: Request) -> IngestRespo
         raise HTTPException(status_code=400, detail="sensors frame carries no values")
 
     s = payload.sensors
+    routes = {
+        "flood": _route_flood(payload.node_id, s, payload.recent, request),
+        "fire": _route_fire(s),
+        "air_quality": _route_air(s),
+        "industrial": _route_industrial(s),
+        "landslide": _route_landslide(s),
+    }
+    received_at = datetime.now(timezone.utc).isoformat()
+    _record_frame(payload.node_id, payload, routes, received_at)
     return IngestResponse(
         node_id=payload.node_id,
-        received_at=datetime.now(timezone.utc).isoformat(),
-        routes={
-            "flood": _route_flood(payload.node_id, s, payload.recent, request),
-            "fire": _route_fire(s),
-            "air_quality": _route_air(s),
-            "industrial": _route_industrial(s),
-            "landslide": _route_landslide(s),
-        },
+        received_at=received_at,
+        routes=routes,
     )

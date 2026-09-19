@@ -63,7 +63,7 @@ function FlowStage({
   return (
     <div className="sg-flow-stage flex min-w-0 flex-1 items-start gap-2.5">
       <span
-        className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-md border border-border bg-raised/60 font-mono text-[10px] font-semibold ${toneClass}`}
+        className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-md border border-hairline bg-white/[0.04] font-mono text-[10px] font-semibold ${toneClass}`}
       >
         {index}
       </span>
@@ -132,8 +132,8 @@ export function CommandStrip({
     <section className="panel overflow-hidden" aria-label="System status and pipeline flow">
       {/* Status row — the active level must be readable from across the room */}
       <div
-        className={`severity-tint flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border px-4 py-3 ${
-          band ? BAND_WASH[band] : "bg-raised/30"
+        className={`severity-tint flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-hairline px-4 py-3 ${
+          band ? BAND_WASH[band] : "bg-white/[0.02]"
         }`}
       >
         <div className="flex items-center gap-3">

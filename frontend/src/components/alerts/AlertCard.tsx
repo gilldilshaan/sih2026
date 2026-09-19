@@ -27,12 +27,12 @@ export function AlertCard({ alert, onAcknowledge }: AlertCardProps) {
 
   return (
     <div
-      className={`flex items-start gap-3 rounded-r-lg border-l-2 px-3.5 py-2.5 transition-all duration-300 ${
+      className={`flex items-start gap-3 rounded-xl border-l-2 px-3.5 py-2.5 transition-all duration-300 ${
         RAIL_CLASS[alert.severity] ?? "border-l-border"
       } ${
         isCritical
           ? "border border-crit/30 bg-crit/[0.07] shadow-[0_0_20px_rgba(248,113,113,0.10)] hover:bg-crit/[0.12]"
-          : "border-y-0 border-r-0 bg-raised/25 hover:bg-raised/60"
+          : "border border-hairline bg-white/[0.02] shadow-panel hover:bg-white/[0.04]"
       }`}
     >
       <div className="min-w-0 flex-1">

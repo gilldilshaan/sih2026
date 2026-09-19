@@ -36,7 +36,7 @@ import { Suspense, useState, useEffect, useMemo, useCallback, useRef } from "rea
 const HazardMap = dynamic(() => import("@/components/dashboard/HazardMap"), {
   ssr: false,
   loading: () => (
-    <div className="h-[420px] animate-pulse rounded-2xl bg-raised/40 lg:h-full lg:min-h-[460px]" />
+    <div className="h-[420px] animate-pulse rounded-2xl border border-hairline bg-white/[0.03] lg:h-full lg:min-h-[460px]" />
   ),
 });
 
@@ -318,7 +318,12 @@ function DashboardContent() {
   };
 
   return (
-    <Container>
+    <Container className="space-y-5">
+      <div className="eyebrow">
+        <span className="dot dot-ok" />
+        PURWASANKET · OPERATOR CONSOLE
+      </div>
+
       <DashboardHeader
         isConnected={isConnected}
         lastSync={lastSync}
@@ -331,23 +336,19 @@ function DashboardContent() {
         scenarioLabel={scenarioLabel}
       />
 
-      {/* System status + pipeline story (sensor → edge AI → prediction → warning → action) */}
-      <div className="mt-4">
-        <CommandStrip
-          ml={ml}
-          aiRun={aiRun}
-          onlineNodes={onlineNodes}
-          totalNodes={effNodes.length}
-          alertsCount={alerts.length}
-          criticalCount={criticalCount}
-          recommendedAction={aiRun?.result.recommended_action ?? recommendedAction}
-          scenarioLabel={scenarioLabel}
-          stationLabel={stationLabel}
-        />
-      </div>
+      <CommandStrip
+        ml={ml}
+        aiRun={aiRun}
+        onlineNodes={onlineNodes}
+        totalNodes={effNodes.length}
+        alertsCount={alerts.length}
+        criticalCount={criticalCount}
+        recommendedAction={aiRun?.result.recommended_action ?? recommendedAction}
+        scenarioLabel={scenarioLabel}
+        stationLabel={stationLabel}
+      />
 
-      {/* Pilot drilldown: India / Jharkhand / East Singhbhum / Jamshedpur / node */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-panel px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-white/[0.02] px-4 py-2.5 shadow-panel">
         <Breadcrumb
           trail={breadcrumbTrail}
           activeIndex={breadcrumbIndex}
@@ -356,13 +357,12 @@ function DashboardContent() {
             setFocus({ ...breadcrumbTrail[i].focus, key: Date.now() });
           }}
         />
-        <span className="text-[10px] uppercase tracking-[0.14em] text-faint">
+        <span className="label-mono text-faint">
           Pilot deployment · East Singhbhum district
         </span>
       </div>
 
-      {/* Main operations area: map + risk/alerts */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7 xl:col-span-8">
           <HazardMap
             nodes={effNodes}
@@ -376,7 +376,7 @@ function DashboardContent() {
             focus={focus}
           />
         </div>
-        <div className="flex flex-col gap-4 lg:col-span-5 xl:col-span-4">
+        <div className="flex flex-col gap-5 lg:col-span-5 xl:col-span-4">
           <RiskPanel
             severity={severity}
             hazard={hazard}
@@ -394,34 +394,26 @@ function DashboardContent() {
         </div>
       </div>
 
-      {/* Meta-intelligence layer: trust / mesh / blind spots / action priorities */}
-      <div className="mt-4">
-        <MetaIntelligencePanel
-          history={history}
-          ml={ml}
-          severity={severity}
-          floodNodeId={floodNodeId || "JH-FLD-001"}
-        />
-      </div>
+      <MetaIntelligencePanel
+        history={history}
+        ml={ml}
+        severity={severity}
+        floodNodeId={floodNodeId || "JH-FLD-001"}
+      />
 
-      {/* Demo scenario controls — kept above the supporting detail panels */}
-      <div className="mt-4">
-        <SimulationControls
-          activeScenario={scenario}
-          onScenarioSelect={applyScenario}
-          onReset={handleReset}
-        />
-      </div>
+      <SimulationControls
+        activeScenario={scenario}
+        onScenarioSelect={applyScenario}
+        onReset={handleReset}
+      />
 
-      {/* Telemetry strip */}
-      <div className="mt-4">
-        <TelemetryCards readings={effReadings} />
-      </div>
+      <TelemetryCards readings={effReadings} />
 
-      {/* Recent sensor trends */}
-      <section className="panel mt-4 p-4">
+      <section className="panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="label-mono">Recent sensor trends</p>
+          <div>
+            <p className="label-mono">Recent sensor trends</p>
+          </div>
           <span className="chip">
             {effHistory[0]?.node_id ? `Node ${effHistory[0].node_id}` : "No data"}
           </span>
@@ -435,10 +427,7 @@ function DashboardContent() {
         </div>
       </section>
 
-      {/* Node network */}
-      <div className="mt-4">
-        <NodeNetwork nodes={effNodes} />
-      </div>
+      <NodeNetwork nodes={effNodes} />
     </Container>
   );
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArchiveIcon, CubeIcon, MagicWandIcon, BoxIcon, LightningBoltIcon, CloudIcon, GlobeIcon, LockClosedIcon, GroupIcon, GearIcon, BarChartIcon, DrawingPinIcon, ExclamationTriangleIcon, ClockIcon } from "@radix-ui/react-icons";
+import { ArchiveIcon, CubeIcon, MagicWandIcon, BoxIcon, LightningBoltIcon, GlobeIcon, LockClosedIcon, GroupIcon, GearIcon, BarChartIcon, DrawingPinIcon, ExclamationTriangleIcon, ClockIcon } from "@radix-ui/react-icons";
 import { COLORS } from "@/lib/design-system/tokens";
 
-// Architecture components
 interface ArchitectureItem {
   id: string;
   title: string;
@@ -25,7 +24,7 @@ const DATA_SOURCES: ArchitectureItem[] = [
     id: "era5",
     title: "ERA5 Climate Data",
     description: "High-resolution climate reanalysis data from ECMWF for environmental conditions",
-    icon: <CloudIcon className="w-8 h-8" />,
+    icon: <GlobeIcon className="w-8 h-8" />,
     color: COLORS.risk.moderate,
   },
   {
@@ -156,11 +155,38 @@ const EDGE_INTELLIGENCE: ArchitectureItem[] = [
   },
 ];
 
+const STAGE_LABELS = ["DATA SOURCES", "PROCESSING", "AI ENGINE", "PLATFORM", "EDGE NODES"] as const;
+
+function FlowConnector() {
+  return (
+    <div className="flex flex-col items-center my-4">
+      <div className="w-px h-8 bg-gradient-to-b from-transparent via-white/10 to-transparent" />
+      <div className="w-7 h-7 rounded-full border border-white/10 bg-white/[0.04] flex items-center justify-center" style={{ boxShadow: "0 0 16px rgba(74,222,128,0.15)" }}>
+        <LightningBoltIcon className="w-3.5 h-3.5 text-primary" />
+      </div>
+      <div className="w-px h-8 bg-gradient-to-b from-transparent via-white/10 to-transparent" />
+    </div>
+  );
+}
+
+function FlowStage({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center w-full">
+      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.08] bg-white/[0.03] mb-5">
+        <div className="w-1.5 h-1.5 rounded-full bg-primary" style={{ boxShadow: "0 0 6px rgba(74,222,128,0.5)" }} />
+        <span className="label-mono text-[9px] tracking-[0.18em]">{label}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export default function ArchitecturePage() {
   return (
     <div className="page">
       {/* Page Header */}
       <div className="page-header">
+        <div className="eyebrow"><span className="dot dot-ok" />SYSTEM DESIGN</div>
         <h1 className="page-header-title">PURWASANKET ARCHITECTURE</h1>
         <p className="page-header-subtitle">
           Comprehensive system architecture combining edge intelligence, cloud computing, and AI for wildfire risk prediction.
@@ -170,111 +196,98 @@ export default function ArchitecturePage() {
       {/* Architecture Flow Diagram */}
       <section className="mb-24">
         <div className="card">
-          <div className="text-center mb-16">
+          <div className="text-center mb-12">
+            <div className="eyebrow mx-auto"><span className="dot dot-ok" />PIPELINE</div>
             <h2 className="section-title">SYSTEM ARCHITECTURE FLOW</h2>
-            <p className="text-muted mt-4">
+            <p className="text-muted mt-3 text-body">
               From data sources to decision support
             </p>
           </div>
 
           <div className="relative">
-            {/* Flow diagram */}
             <div className="flex flex-col items-center gap-0">
               {/* Data Sources */}
-              <div className="flex flex-col md:flex-row gap-8 mb-12">
-                {DATA_SOURCES.map((item) => (
-                  <div key={item.id} className="text-center">
-                    <div
-                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
-                    >
-                      <span style={{ color: item.color }}>{item.icon}</span>
+              <FlowStage label={STAGE_LABELS[0]}>
+                <div className="flex flex-col md:flex-row gap-6 mb-2">
+                  {DATA_SOURCES.map((item) => (
+                    <div key={item.id} className="text-center w-44">
+                      <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 mx-auto mb-3 w-14 h-14 flex items-center justify-center" style={{ boxShadow: `0 0 18px ${item.color}18` }}>
+                        <span style={{ color: item.color }}>{item.icon}</span>
+                      </div>
+                      <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
+                      <p className="text-muted text-xs mt-1.5 leading-relaxed">{item.description}</p>
                     </div>
-                    <h3 className="text-sm font-medium">{item.title}</h3>
-                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </FlowStage>
 
-              <div className="w-0.5 h-12 bg-border" />
-              <LightningBoltIcon className="w-6 h-6 text-primary" />
-              <div className="w-0.5 h-12 bg-border" />
+              <FlowConnector />
 
               {/* Data Processing */}
-              <div className="flex flex-col md:flex-row gap-8 mb-12">
-                {DATA_PROCESSING.map((item) => (
-                  <div key={item.id} className="text-center">
-                    <div
-                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
-                    >
-                      <span style={{ color: item.color }}>{item.icon}</span>
+              <FlowStage label={STAGE_LABELS[1]}>
+                <div className="flex flex-col md:flex-row gap-6 mb-2">
+                  {DATA_PROCESSING.map((item) => (
+                    <div key={item.id} className="text-center w-44">
+                      <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 mx-auto mb-3 w-14 h-14 flex items-center justify-center" style={{ boxShadow: `0 0 18px ${item.color}18` }}>
+                        <span style={{ color: item.color }}>{item.icon}</span>
+                      </div>
+                      <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
+                      <p className="text-muted text-xs mt-1.5 leading-relaxed">{item.description}</p>
                     </div>
-                    <h3 className="text-sm font-medium">{item.title}</h3>
-                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </FlowStage>
 
-              <div className="w-0.5 h-12 bg-border" />
-              <LightningBoltIcon className="w-6 h-6 text-primary" />
-              <div className="w-0.5 h-12 bg-border" />
+              <FlowConnector />
 
               {/* AI Intelligence */}
-              <div className="flex flex-col md:flex-row gap-8 mb-12">
-                {AI_INTELLIGENCE.map((item) => (
-                  <div key={item.id} className="text-center">
-                    <div
-                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
-                    >
-                      <span style={{ color: item.color }}>{item.icon}</span>
+              <FlowStage label={STAGE_LABELS[2]}>
+                <div className="flex flex-col md:flex-row gap-6 mb-2">
+                  {AI_INTELLIGENCE.map((item) => (
+                    <div key={item.id} className="text-center w-44">
+                      <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 mx-auto mb-3 w-14 h-14 flex items-center justify-center" style={{ boxShadow: `0 0 18px ${item.color}18` }}>
+                        <span style={{ color: item.color }}>{item.icon}</span>
+                      </div>
+                      <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
+                      <p className="text-muted text-xs mt-1.5 leading-relaxed">{item.description}</p>
                     </div>
-                    <h3 className="text-sm font-medium">{item.title}</h3>
-                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </FlowStage>
 
-              <div className="w-0.5 h-12 bg-border" />
-              <LightningBoltIcon className="w-6 h-6 text-primary" />
-              <div className="w-0.5 h-12 bg-border" />
+              <FlowConnector />
 
               {/* Platform */}
-              <div className="flex flex-col md:flex-row gap-8 mb-12">
-                {PLATFORM_FEATURES.map((item) => (
-                  <div key={item.id} className="text-center">
-                    <div
-                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
-                    >
-                      <span style={{ color: item.color }}>{item.icon}</span>
+              <FlowStage label={STAGE_LABELS[3]}>
+                <div className="flex flex-col md:flex-row gap-6 mb-2">
+                  {PLATFORM_FEATURES.map((item) => (
+                    <div key={item.id} className="text-center w-44">
+                      <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 mx-auto mb-3 w-14 h-14 flex items-center justify-center" style={{ boxShadow: `0 0 18px ${item.color}18` }}>
+                        <span style={{ color: item.color }}>{item.icon}</span>
+                      </div>
+                      <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
+                      <p className="text-muted text-xs mt-1.5 leading-relaxed">{item.description}</p>
                     </div>
-                    <h3 className="text-sm font-medium">{item.title}</h3>
-                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </FlowStage>
 
-              <div className="w-0.5 h-12 bg-border" />
-              <LightningBoltIcon className="w-6 h-6 text-primary" />
-              <div className="w-0.5 h-12 bg-border" />
+              <FlowConnector />
 
               {/* Edge Intelligence */}
-              <div className="flex flex-col md:flex-row gap-8">
-                {EDGE_INTELLIGENCE.map((item) => (
-                  <div key={item.id} className="text-center">
-                    <div
-                      className="w-20 h-20 mx-auto mb-4 rounded-lg flex items-center justify-center"
-                      style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
-                    >
-                      <span style={{ color: item.color }}>{item.icon}</span>
+              <FlowStage label={STAGE_LABELS[4]}>
+                <div className="flex flex-col md:flex-row gap-6">
+                  {EDGE_INTELLIGENCE.map((item) => (
+                    <div key={item.id} className="text-center w-44">
+                      <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 mx-auto mb-3 w-14 h-14 flex items-center justify-center" style={{ boxShadow: `0 0 18px ${item.color}18` }}>
+                        <span style={{ color: item.color }}>{item.icon}</span>
+                      </div>
+                      <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
+                      <p className="text-muted text-xs mt-1.5 leading-relaxed">{item.description}</p>
                     </div>
-                    <h3 className="text-sm font-medium">{item.title}</h3>
-                    <p className="text-muted text-xs mt-2 max-w-40">{item.description}</p>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              </FlowStage>
             </div>
           </div>
         </div>
@@ -284,6 +297,7 @@ export default function ArchitecturePage() {
       <section className="mb-24">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />BREAKDOWN</div>
             <h2 className="section-title">DETAILED ARCHITECTURE</h2>
             <p className="text-muted mt-2">
               Component-by-component breakdown of the PurwaSanket system
@@ -292,23 +306,24 @@ export default function ArchitecturePage() {
         </div>
 
         {/* Data Sources */}
-        <div className="card mb-16">
-          <div className="flex items-center gap-8 mb-12">
-            <ArchiveIcon className="w-8 h-8 text-primary" />
-            <h3 className="section-title text-xl">DATA SOURCES</h3>
+        <div className="card mb-6">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
+              <ArchiveIcon className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="card-heading">DATA SOURCES</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {DATA_SOURCES.map((item) => (
-              <div key={item.id} className="flex gap-12">
+              <div key={item.id} className="flex gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
                 <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08] bg-white/[0.03]"
                 >
                   <span style={{ color: item.color }}>{item.icon}</span>
                 </div>
                 <div>
-                  <h4 className="card-heading">{item.title}</h4>
-                  <p className="text-muted text-body mt-2">{item.description}</p>
+                  <h4 className="card-heading text-sm">{item.title}</h4>
+                  <p className="text-muted text-body mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -316,23 +331,24 @@ export default function ArchitecturePage() {
         </div>
 
         {/* Data Processing */}
-        <div className="card mb-16">
-          <div className="flex items-center gap-8 mb-12">
-            <GearIcon className="w-8 h-8 text-primary" />
-            <h3 className="section-title text-xl">DATA PROCESSING</h3>
+        <div className="card mb-6">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
+              <GearIcon className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="card-heading">DATA PROCESSING</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {DATA_PROCESSING.map((item) => (
-              <div key={item.id} className="flex gap-12">
+              <div key={item.id} className="flex gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
                 <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08] bg-white/[0.03]"
                 >
                   <span style={{ color: item.color }}>{item.icon}</span>
                 </div>
                 <div>
-                  <h4 className="card-heading">{item.title}</h4>
-                  <p className="text-muted text-body mt-2">{item.description}</p>
+                  <h4 className="card-heading text-sm">{item.title}</h4>
+                  <p className="text-muted text-body mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -340,23 +356,24 @@ export default function ArchitecturePage() {
         </div>
 
         {/* AI Intelligence */}
-        <div className="card mb-16">
-          <div className="flex items-center gap-8 mb-12">
-            <MagicWandIcon className="w-8 h-8 text-primary" />
-            <h3 className="section-title text-xl">AI INTELLIGENCE</h3>
+        <div className="card mb-6">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
+              <MagicWandIcon className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="card-heading">AI INTELLIGENCE</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {AI_INTELLIGENCE.map((item) => (
-              <div key={item.id} className="flex gap-12">
+              <div key={item.id} className="flex gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
                 <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08] bg-white/[0.03]"
                 >
                   <span style={{ color: item.color }}>{item.icon}</span>
                 </div>
                 <div>
-                  <h4 className="card-heading">{item.title}</h4>
-                  <p className="text-muted text-body mt-2">{item.description}</p>
+                  <h4 className="card-heading text-sm">{item.title}</h4>
+                  <p className="text-muted text-body mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -364,23 +381,24 @@ export default function ArchitecturePage() {
         </div>
 
         {/* Platform */}
-        <div className="card mb-16">
-          <div className="flex items-center gap-8 mb-12">
-            <BoxIcon className="w-8 h-8 text-primary" />
-            <h3 className="section-title text-xl">PLATFORM</h3>
+        <div className="card mb-6">
+          <div className="flex items-center gap-4 mb-8">
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
+              <BoxIcon className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="card-heading">PLATFORM</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {PLATFORM_FEATURES.map((item) => (
-              <div key={item.id} className="flex gap-12">
+              <div key={item.id} className="flex gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
                 <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08] bg-white/[0.03]"
                 >
                   <span style={{ color: item.color }}>{item.icon}</span>
                 </div>
                 <div>
-                  <h4 className="card-heading">{item.title}</h4>
-                  <p className="text-muted text-body mt-2">{item.description}</p>
+                  <h4 className="card-heading text-sm">{item.title}</h4>
+                  <p className="text-muted text-body mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -389,22 +407,23 @@ export default function ArchitecturePage() {
 
         {/* Edge Intelligence */}
         <div className="card">
-          <div className="flex items-center gap-8 mb-12">
-            <CubeIcon className="w-8 h-8 text-primary" />
-            <h3 className="section-title text-xl">EDGE INTELLIGENCE</h3>
+          <div className="flex items-center gap-4 mb-8">
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5">
+              <CubeIcon className="w-5 h-5 text-primary" />
+            </div>
+            <h3 className="card-heading">EDGE INTELLIGENCE</h3>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {EDGE_INTELLIGENCE.map((item) => (
-              <div key={item.id} className="flex gap-12">
+              <div key={item.id} className="flex gap-4 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
                 <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                  style={{ backgroundColor: item.color + '1A', border: `1px solid ${item.color}33` }}
+                  className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08] bg-white/[0.03]"
                 >
                   <span style={{ color: item.color }}>{item.icon}</span>
                 </div>
                 <div>
-                  <h4 className="card-heading">{item.title}</h4>
-                  <p className="text-muted text-body mt-2">{item.description}</p>
+                  <h4 className="card-heading text-sm">{item.title}</h4>
+                  <p className="text-muted text-body mt-1.5 leading-relaxed">{item.description}</p>
                 </div>
               </div>
             ))}
@@ -416,6 +435,7 @@ export default function ArchitecturePage() {
       <section className="mb-24">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />TOOLS</div>
             <h2 className="section-title">TECHNOLOGY STACK</h2>
             <p className="text-muted mt-2">
               Technologies powering the PurwaSanket platform
@@ -423,91 +443,32 @@ export default function ArchitecturePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="card">
-            <h3 className="card-heading mb-12">Frontend</h3>
-            <ul className="space-y-6">
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">Next.js 16 (React 19)</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">TypeScript</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">Tailwind CSS v4</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">MapLibre GL JS</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">Recharts</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">Radix UI Icons</span>
-              </li>
-            </ul>
+            <h3 className="card-heading mb-6">Frontend</h3>
+            <div className="flex flex-wrap gap-2">
+              {["Next.js 16 (React 19)", "TypeScript", "Tailwind CSS v4", "MapLibre GL JS", "Recharts", "Radix UI Icons"].map((tech) => (
+                <span key={tech} className="chip">{tech}</span>
+              ))}
+            </div>
           </div>
 
           <div className="card">
-            <h3 className="card-heading mb-12">Backend</h3>
-            <ul className="space-y-6">
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">FastAPI</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">Python 3.11</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">scikit-learn</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">pandas</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">numpy</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">joblib</span>
-              </li>
-            </ul>
+            <h3 className="card-heading mb-6">Backend</h3>
+            <div className="flex flex-wrap gap-2">
+              {["FastAPI", "Python 3.11", "scikit-learn", "pandas", "numpy", "joblib"].map((tech) => (
+                <span key={tech} className="chip">{tech}</span>
+              ))}
+            </div>
           </div>
 
           <div className="card">
-            <h3 className="card-heading mb-12">Edge</h3>
-            <ul className="space-y-6">
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">ESP32</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">TensorFlow Lite for Microcontrollers</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">C++</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">WiFi/Bluetooth Connectivity</span>
-              </li>
-              <li className="flex items-center gap-8">
-                <span className="text-muted">•</span>
-                <span className="text-body">Environmental Sensors</span>
-              </li>
-            </ul>
+            <h3 className="card-heading mb-6">Edge</h3>
+            <div className="flex flex-wrap gap-2">
+              {["ESP32", "TensorFlow Lite for Microcontrollers", "C++", "WiFi/Bluetooth Connectivity", "Environmental Sensors"].map((tech) => (
+                <span key={tech} className="chip">{tech}</span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -516,6 +477,7 @@ export default function ArchitecturePage() {
       <section className="mb-24">
         <div className="section-header">
           <div className="section-header-left">
+            <div className="eyebrow"><span className="dot dot-ok" />VALUE</div>
             <h2 className="section-title">SYSTEM BENEFITS</h2>
             <p className="text-muted mt-2">
               Why PurwaSanket stands out
@@ -523,33 +485,33 @@ export default function ArchitecturePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="card">
-            <div className="w-12 h-12 mb-8 rounded-lg bg-primary/10 flex items-center justify-center">
-              <LightningBoltIcon className="w-6 h-6 text-primary" />
+            <div className="w-11 h-11 mb-6 rounded-xl border border-white/[0.08] bg-white/[0.03] flex items-center justify-center" style={{ boxShadow: "0 0 18px rgba(74,222,128,0.12)" }}>
+              <LightningBoltIcon className="w-5 h-5 text-primary" />
             </div>
-            <h3 className="card-heading mb-4">Real-Time Intelligence</h3>
-            <p className="text-muted text-body">
+            <h3 className="card-heading mb-3">Real-Time Intelligence</h3>
+            <p className="text-muted text-body leading-relaxed">
               Combines edge sensor data with cloud-based AI for immediate and comprehensive wildfire risk assessment.
             </p>
           </div>
 
           <div className="card">
-            <div className="w-12 h-12 mb-8 rounded-lg bg-info/10 flex items-center justify-center">
-              <LockClosedIcon className="w-6 h-6 text-info" />
+            <div className="w-11 h-11 mb-6 rounded-xl border border-white/[0.08] bg-white/[0.03] flex items-center justify-center" style={{ boxShadow: "0 0 18px rgba(59,130,246,0.12)" }}>
+              <LockClosedIcon className="w-5 h-5 text-info" />
             </div>
-            <h3 className="card-heading mb-4">Explainable AI</h3>
-            <p className="text-muted text-body">
+            <h3 className="card-heading mb-3">Explainable AI</h3>
+            <p className="text-muted text-body leading-relaxed">
               Transparent model decisions with feature contribution analysis and environmental signal explanations.
             </p>
           </div>
 
           <div className="card">
-            <div className="w-12 h-12 mb-8 rounded-lg bg-risk-low/10 flex items-center justify-center">
-              <GroupIcon className="w-6 h-6 text-risk-low" />
+            <div className="w-11 h-11 mb-6 rounded-xl border border-white/[0.08] bg-white/[0.03] flex items-center justify-center" style={{ boxShadow: "0 0 18px rgba(16,185,129,0.12)" }}>
+              <GroupIcon className="w-5 h-5 text-risk-low" />
             </div>
-            <h3 className="card-heading mb-4">Decision Support</h3>
-            <p className="text-muted text-body">
+            <h3 className="card-heading mb-3">Decision Support</h3>
+            <p className="text-muted text-body leading-relaxed">
               Actionable insights for forest departments and emergency response teams with clear risk prioritization.
             </p>
           </div>
@@ -557,20 +519,17 @@ export default function ArchitecturePage() {
       </section>
 
       {/* Call to Action */}
-      <section className="card border-primary/20 bg-primary/5 text-center py-20">
-        <h2 className="section-title mb-8">READY TO DEPLOY?</h2>
-        <p className="text-muted text-body-large max-w-2xl mx-auto mb-16">
-          PurwaSanket provides a complete, production-ready wildfire intelligence platform 
-          that can be deployed for government forest departments, emergency services, 
+      <section className="card text-center py-16" style={{ borderColor: "rgba(74,222,128,0.15)", boxShadow: "0 0 40px rgba(74,222,128,0.06), inset 0 1px 0 rgba(255,255,255,0.04)" }}>
+        <div className="eyebrow mx-auto mb-6"><span className="dot dot-ok" />DEPLOY</div>
+        <h2 className="section-title mb-6">READY TO DEPLOY?</h2>
+        <p className="text-muted text-body-large max-w-2xl mx-auto mb-10 leading-relaxed">
+          PurwaSanket provides a complete, production-ready wildfire intelligence platform
+          that can be deployed for government forest departments, emergency services,
           and environmental monitoring agencies.
         </p>
-        <div className="flex items-center justify-center gap-16">
-          <Link href="/" className="px-16 py-10 bg-primary text-background font-medium rounded-md hover:bg-primary-soft transition-colors">
-            RETURN TO OVERVIEW
-          </Link>
-          <Link href="/risk-map" className="px-16 py-10 bg-transparent border border-primary text-primary font-medium rounded-md hover:bg-primary/10 transition-colors">
-            EXPLORE RISK MAP
-          </Link>
+        <div className="flex items-center justify-center gap-4">
+          <Link href="/" className="btn btn-primary">RETURN TO OVERVIEW</Link>
+          <Link href="/risk-map" className="btn btn-ghost">EXPLORE RISK MAP</Link>
         </div>
       </section>
     </div>

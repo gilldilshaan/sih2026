@@ -47,14 +47,14 @@ function MlStatusChip({ ml }: { ml: InferenceStatus }) {
 function MlHero({ ml, stationLabel }: { ml: InferenceStatus; stationLabel?: string | null }) {
   if (ml.state === "loading") {
     return (
-      <div className="mt-3 rounded-lg border border-border bg-raised/30 px-4 py-4">
+      <div className="mt-3 rounded-xl border border-hairline bg-white/[0.02] px-4 py-4">
         <div className="flex items-center justify-between">
           <p className="label-mono">ML prediction · trained model</p>
           <MlStatusChip ml={ml} />
         </div>
         <div className="mt-3 animate-pulse space-y-2">
-          <div className="h-8 w-24 rounded bg-raised" />
-          <div className="h-3 w-40 rounded bg-raised" />
+          <div className="h-8 w-24 rounded bg-white/[0.04]" />
+          <div className="h-3 w-40 rounded bg-white/[0.04]" />
         </div>
         <p className="mt-2.5 text-sm text-muted">Scoring latest telemetry through the trained model…</p>
       </div>
@@ -63,7 +63,7 @@ function MlHero({ ml, stationLabel }: { ml: InferenceStatus; stationLabel?: stri
 
   if (ml.state === "error") {
     return (
-      <div className="mt-3 rounded-lg border border-warn/25 bg-warn/[0.05] px-4 py-3.5">
+      <div className="mt-3 rounded-xl border border-warn/25 bg-warn/[0.05] px-4 py-3.5">
         <div className="flex items-center justify-between">
           <p className="label-mono">ML prediction · trained model</p>
           <MlStatusChip ml={ml} />
@@ -82,7 +82,7 @@ function MlHero({ ml, stationLabel }: { ml: InferenceStatus; stationLabel?: stri
 
   return (
     <div
-      className={`severity-tint mt-3 rounded-lg border px-4 py-4 ${bandStyles(p.risk_level)}`}
+      className={`severity-tint mt-3 rounded-xl border px-4 py-4 ${bandStyles(p.risk_level)}`}
       data-ml-level={p.risk_level}
     >
       <div className="flex items-center justify-between">
@@ -108,7 +108,7 @@ function MlHero({ ml, stationLabel }: { ml: InferenceStatus; stationLabel?: stri
         </p>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-border pt-3 text-sm">
+      <div className="mt-3.5 grid grid-cols-2 gap-x-6 gap-y-2 border-t border-hairline pt-3 text-sm">
         <div className="flex gap-2">
           <span className="label-mono pt-0.5">Model</span>
           <span className="min-w-0 truncate">
@@ -237,11 +237,11 @@ export function RiskPanel({
 
         {!hasLocal ? (
           <div
-            className={`mt-2 w-full rounded-lg border px-3.5 py-3 text-sm leading-6 ${
+            className={`mt-2 w-full rounded-xl border px-3.5 py-3 text-sm leading-6 ${
               minutesSinceLastReading !== null &&
               minutesSinceLastReading < RECENT_READING_THRESHOLD_MINUTES
                 ? "border-warn/25 bg-warn/[0.06] text-warn"
-                : "border-border bg-raised/30 text-muted"
+                : "border-hairline bg-white/[0.02] text-muted"
             }`}
           >
             {minutesSinceLastReading !== null &&
@@ -252,7 +252,7 @@ export function RiskPanel({
         ) : (
           <>
             <div
-              className={`mt-2 rounded-lg border border-border border-l-2 bg-raised/40 px-3.5 py-3 ${
+              className={`mt-2 rounded-xl border border-hairline border-l-2 bg-white/[0.02] px-3.5 py-3 ${
                 localSeverity ? SEV_RAIL[localSeverity] : ""
               }`}
             >
@@ -280,7 +280,7 @@ export function RiskPanel({
             )}
 
             {localAction && (
-              <div className="mt-3 rounded-lg border border-primary/25 bg-primary/[0.06] px-3.5 py-3">
+              <div className="mt-3 rounded-xl border border-primary/25 bg-primary/[0.06] px-3.5 py-3">
                 <p className="label-mono text-primary">Recommended action</p>
                 <p className="mt-1 text-sm font-medium leading-6">{localAction}</p>
               </div>

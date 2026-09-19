@@ -44,8 +44,11 @@ function NodeDetailContent() {
   if (!node) {
     return (
       <Container>
-        <p className="label-mono">Node detail</p>
-        <h1 className="num mt-1 text-2xl font-semibold tracking-tight">{nodeId}</h1>
+        <div className="eyebrow">
+          <span className="dot dot-warn" />
+          NODE TELEMETRY · LIVE
+        </div>
+        <h1 className="num text-2xl font-semibold tracking-tight">{nodeId}</h1>
         <p className="mt-4 text-sm text-muted">Loading station data…</p>
       </Container>
     );
@@ -67,13 +70,19 @@ function NodeDetailContent() {
   const recentReadings = readings.slice(0, 5);
 
   return (
-    <Container>
-      <a href="/nodes" className="text-sm text-muted transition-colors hover:text-foreground">
-        ← All nodes
-      </a>
+    <Container className="space-y-5">
+      <div>
+        <div className="eyebrow">
+          <span className={`dot ${node.status === "online" ? "dot-ok" : node.status === "offline" ? "dot-crit" : "dot-warn"}`} />
+          NODE TELEMETRY · LIVE
+        </div>
+        <a href="/nodes" className="label-mono text-muted transition-colors hover:text-foreground">
+          ← All nodes
+        </a>
+      </div>
 
       {/* Station header */}
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+      <div className="panel flex flex-wrap items-end justify-between gap-3 px-5 py-4">
         <div>
           <p className="label-mono">Field station</p>
           <h1 className="num mt-0.5 text-2xl font-semibold tracking-tight">{node.node_id}</h1>
@@ -91,7 +100,7 @@ function NodeDetailContent() {
       </div>
 
       {/* Station metadata */}
-      <div className="panel mt-4 flex flex-wrap gap-x-10 gap-y-3 px-4 py-3">
+      <div className="panel mt-4 flex flex-wrap gap-x-10 gap-y-3 px-5 py-3">
         <div>
           <p className="label-mono">Coordinates</p>
           <p className="num mt-0.5 text-sm">
@@ -134,7 +143,7 @@ function NodeDetailContent() {
       </div>
 
       {/* Latest readings */}
-      <section className="panel mt-4 p-4">
+      <section className="panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="label-mono">Latest readings</p>
           {latest && (
@@ -142,9 +151,9 @@ function NodeDetailContent() {
           )}
         </div>
         {latest ? (
-          <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 xl:grid-cols-7">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
             {readingRows.map((row) => (
-              <div key={row.label}>
+              <div key={row.label} className="rounded-xl border border-hairline bg-white/[0.02] px-3.5 py-3">
                 <p className="label-mono">{row.label}</p>
                 <p className="num mt-1.5 text-lg font-medium">
                   {row.value !== null && row.value !== undefined ? (
@@ -167,7 +176,7 @@ function NodeDetailContent() {
       </section>
 
       {/* Trends */}
-      <section className="panel mt-4 p-4">
+      <section className="panel p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="label-mono">Recent trends</p>
           <span className="chip">{readings.length} samples</span>
@@ -184,14 +193,14 @@ function NodeDetailContent() {
       </section>
 
       {/* Current evaluation */}
-      <section className="panel mt-4 p-4">
+      <section className="panel p-5">
         <p className="label-mono">Current evaluation</p>
         {predictions.length === 0 ? (
           <p className="mt-3 text-sm text-faint">No predictions recorded for this station.</p>
         ) : (
           <div className="mt-3 space-y-2.5">
             {predictions.map((pred) => (
-              <div key={pred.id} className="rounded-lg border border-border bg-raised/40 px-3.5 py-3">
+              <div key={pred.id} className="rounded-2xl border border-hairline bg-white/[0.02] px-4 py-3.5 shadow-panel">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <SeverityBadge severity={pred.severity} />
                   <span className="num text-xs font-medium uppercase tracking-[0.14em]">
@@ -201,7 +210,7 @@ function NodeDetailContent() {
                 </div>
                 <p className="mt-1.5 text-sm leading-6 text-muted">{pred.reason}</p>
                 {pred.recommended_action && (
-                  <div className="mt-2.5 rounded-lg border border-primary/25 bg-primary/[0.06] px-3 py-2">
+                  <div className="mt-2.5 rounded-xl border border-primary/25 bg-primary/[0.06] px-3.5 py-2.5">
                     <p className="label-mono text-primary">Recommended action</p>
                     <p className="mt-0.5 text-sm leading-6">{pred.recommended_action}</p>
                   </div>
@@ -213,14 +222,14 @@ function NodeDetailContent() {
       </section>
 
       {/* Alert history */}
-      <section className="panel mt-4 p-4">
+      <section className="panel p-5">
         <p className="label-mono">Alert history</p>
         {alerts.length === 0 ? (
           <p className="mt-3 text-sm text-faint">No active alerts for this station.</p>
         ) : (
           <div className="mt-3 space-y-2.5">
             {alerts.map((alert) => (
-              <div key={alert.id} className="rounded-lg border border-border bg-raised/40 px-3.5 py-3">
+              <div key={alert.id} className="rounded-2xl border border-hairline bg-white/[0.02] px-4 py-3.5 shadow-panel">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <SeverityBadge severity={alert.severity} />
                   <span className="num text-xs font-medium uppercase tracking-[0.14em]">
